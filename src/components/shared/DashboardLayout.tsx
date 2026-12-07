@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/shared/Navbar";
 import { Sidebar } from "@/components/shared/Sidebar";
 import { PermissionGuard } from "@/components/shared/PermissionGuard";
+import { ConfirmProvider } from "@/components/ui/ConfirmProvider";
 import { useAppSelector } from "@/lib/store";
 
 function DashboardContentSkeleton() {
@@ -47,7 +48,9 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   // Redirect to login if user is definitely unauthenticated
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      router.push("/login");
+      // ?signin=1 tells the proxy guard to show the sign-in page even if a stale session flag
+      // cookie is still set, so a failed session restore cannot loop back to the dashboard.
+      router.push("/login?signin=1");
     }
   }, [isLoading, isAuthenticated, router]);
 
@@ -62,20 +65,22 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div className="min-h-screen bg-white">
-      <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-      <div className="lg:pl-[250px]">
-        <Navbar onMenuClick={() => setSidebarOpen(true)} />
-        <main className="p-3 sm:p-4 lg:p-6 bg-white">
-          {isLoading || !isAuthenticated || !user ? (
-            <DashboardContentSkeleton />
-          ) : (
-            <PermissionGuard>
-              {children}
-            </PermissionGuard>
-          )}
-        </main>
+    <ConfirmProvider>
+      <div className="min-h-screen bg-white">
+        <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        <div className="lg:pl-[250px]">
+          <Navbar onMenuClick={() => setSidebarOpen(true)} />
+          <main className="p-3 sm:p-4 lg:p-6 bg-white">
+            {isLoading || !isAuthenticated || !user ? (
+              <DashboardContentSkeleton />
+            ) : (
+              <PermissionGuard>
+                {children}
+              </PermissionGuard>
+            )}
+          </main>
+        </div>
       </div>
-    </div>
+    </ConfirmProvider>
   );
 }

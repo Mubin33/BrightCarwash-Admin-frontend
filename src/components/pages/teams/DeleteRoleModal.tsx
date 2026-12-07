@@ -49,7 +49,7 @@ export function DeleteRoleModal({
             <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
               Delete Role
             </span>
-            <p className="text-[#777980] font-inter text-xs">
+            <p className="text-muted font-inter text-xs">
               Confirm role deletion
             </p>
           </div>
@@ -87,8 +87,8 @@ export function DeleteRoleModal({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-[#777980] text-xs pt-1 border-t border-[#E8E8E9]">
-            <Users size={14} className="text-[#777980]" />
+          <div className="flex items-center gap-2 text-muted text-xs pt-1 border-t border-[#E8E8E9]">
+            <Users size={14} className="text-muted" />
             <span>
               {memberCount} {memberCount === 1 ? "member assigned" : "members assigned"}
             </span>

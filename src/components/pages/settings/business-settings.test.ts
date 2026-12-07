@@ -1,9 +1,14 @@
+// @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { createElement, type ComponentProps, type ReactNode } from 'react';
+import { Provider } from 'react-redux';
+import { renderHook, act, waitFor } from '@testing-library/react';
 import axiosInstance from '@/lib/axios-instance';
 import { settingsApi } from '@/services/settings.api';
 import { configureStore } from '@reduxjs/toolkit';
-import { getEditedBusinessProfileFields } from '@/hooks/useBusinessSettings';
+import { getEditedBusinessProfileFields, useBusinessSettings } from '@/hooks/useBusinessSettings';
 
+vi.mock('react-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/axios-instance', () => ({
   default: {
     get: vi.fn(),
@@ -132,7 +137,7 @@ describe('AU14 / A-20: Business Profile Data Preservation (Settings)', () => {
       expect(axiosInstance.patch).not.toHaveBeenCalled();
     });
 
-    it('proves A-20: after a successful load, editing one field sends ONLY the edited field, untouched fields not sent', () => {
+    it('proves A-20: the change helper reports only the edited field (tagline); the save itself is covered below', () => {
       const loadedProfile = {
         logo: '/storage/logos/original.png',
         business_name: 'BrightSide Car Wash',
@@ -154,12 +159,12 @@ describe('AU14 / A-20: Business Profile Data Preservation (Settings)', () => {
       expect(editedFields).toEqual({
         tagline: 'The Cleanest Cars in Town!',
       });
-      // Untouched fields (logo, business_name) are NOT sent at all
+      // The helper only detects changes; the real save payload is tested in the useBusinessSettings save describe
       expect(editedFields).not.toHaveProperty('logo');
       expect(editedFields).not.toHaveProperty('business_name');
     });
 
-    it('proves A-20: after a successful load, editing business_name sends ONLY business_name', () => {
+    it('proves A-20: the change helper reports only the edited field (business_name)', () => {
       const loadedProfile = {
         logo: '/storage/logos/original.png',
         business_name: 'BrightSide Car Wash',
@@ -256,6 +261,73 @@ describe('AU14 / A-20: Business Profile Data Preservation (Settings)', () => {
         status: 500,
         data: 'Failed to update section',
       });
+    });
+  });
+
+  describe('useBusinessSettings save: the real request', () => {
+    const loaded = {
+      logo: '/storage/logos/original.png',
+      business_name: 'BrightSide Car Wash',
+      tagline: 'Spotless. Every time.',
+    };
+
+    const renderSettings = (isLoaded = true) =>
+      renderHook(() => useBusinessSettings(loaded, isLoaded), {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(Provider, { store } as ComponentProps<typeof Provider>, children),
+      });
+
+    it('editing only the tagline still sends logo, business_name and tagline (the backend replaces the whole section)', async () => {
+      vi.mocked(axiosInstance.patch).mockResolvedValueOnce({ data: { success: true } });
+      const { result } = renderSettings();
+
+      act(() => result.current.updateField('tagline', '  The Cleanest Cars in Town!  '));
+      await act(async () => {
+        await result.current.handleSave();
+      });
+
+      expect(axiosInstance.patch).toHaveBeenCalledTimes(1);
+      expect(axiosInstance.patch).toHaveBeenCalledWith('/admin/sections/business_profile', {
+        section_type: 'business_profile',
+        content: {
+          logo: '/storage/logos/original.png',
+          business_name: 'BrightSide Car Wash',
+          tagline: 'The Cleanest Cars in Town!',
+        },
+      });
+    });
+
+    it('removing the logo sends logo null together with the unchanged name and tagline', async () => {
+      vi.mocked(axiosInstance.patch).mockResolvedValueOnce({ data: { success: true } });
+      const { result } = renderSettings();
+
+      act(() => result.current.handleDeleteLogo());
+      await act(async () => {
+        await result.current.handleSave();
+      });
+
+      expect(vi.mocked(axiosInstance.patch).mock.calls[0][1]).toEqual({
+        section_type: 'business_profile',
+        content: { logo: null, business_name: 'BrightSide Car Wash', tagline: 'Spotless. Every time.' },
+      });
+    });
+
+    it('sends nothing when no field changed', async () => {
+      const { result } = renderSettings();
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      expect(axiosInstance.patch).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when the profile has not loaded, even after typing', async () => {
+      const { result } = renderSettings(false);
+      act(() => result.current.updateField('business_name', 'Accidental Overwrite'));
+      await act(async () => {
+        await result.current.handleSave();
+      });
+      await waitFor(() => expect(result.current.isSaving).toBe(false));
+      expect(axiosInstance.patch).not.toHaveBeenCalled();
     });
   });
 });

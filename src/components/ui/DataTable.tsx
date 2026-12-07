@@ -24,21 +24,21 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   if (data.length === 0) {
     return (
-      <div className="flex items-center justify-center py-12 text-[#777980] font-inter text-sm">
+      <div className="flex items-center justify-center py-12 text-muted font-inter text-sm">
         No data available
       </div>
     );
   }
 
   return (
-    <div className={`overflow-x-auto ${className}`}>
+    <div className={`overflow-x-auto ${className}`} role="region" aria-label="Data table" tabIndex={0}>
       <table className="w-full border-collapse">
         <thead>
           <tr className="bg-[#F1F1F1]">
             {columns.map((col) => (
               <th
                 key={col.key}
-                className={`py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9] last:border-r-0 ${col.className || ""}`}
+                className={`py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9] last:border-r-0 ${col.className || ""}`}
               >
                 {col.header}
               </th>

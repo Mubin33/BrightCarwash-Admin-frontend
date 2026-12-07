@@ -21,6 +21,9 @@ const STATUS_OPTIONS = [
   { value: "false", label: "Draft" },
 ];
 
+// The list asks the server for one page of this size; a longer list is never renumbered from a partial view.
+const FAQ_PAGE_LIMIT = 100;
+
 const SORT_OPTIONS = [
   { value: "created_at_desc", label: "Newest first" },
   { value: "created_at_asc", label: "Oldest first" },
@@ -44,7 +47,7 @@ export function FAQContent() {
     is_active: statusFilter ? statusFilter === "true" : undefined,
     sort_by: sortFilter.includes("created_at") ? "created_at" : "display_order",
     sort_order: sortFilter.includes("desc") ? "desc" : "asc",
-    limit: 100,
+    limit: FAQ_PAGE_LIMIT,
   });
 
   const [deleteFAQ] = useDeleteFAQMutation();
@@ -91,8 +94,13 @@ export function FAQContent() {
     handleModalClose();
   };
 
+  // Reordering renumbers the list on screen. A filtered, searched or re-sorted view is not the whole
+  // list, so renumbering it would overwrite the order of the FAQs that are hidden (A-34).
+  const isReorderingEnabled =
+    !searchQuery.trim() && !statusFilter && !sortFilter && faqs.length < FAQ_PAGE_LIMIT;
+
   const handleDragEnd = async (result: DropResult) => {
-    if (!result.destination) return;
+    if (!isReorderingEnabled || !result.destination) return;
 
     const items = Array.from(localFAQs);
     const [reorderedItem] = items.splice(result.source.index, 1);
@@ -163,6 +171,7 @@ export function FAQContent() {
             <Button
               variant="icon"
               onClick={handleSearchClick}
+              aria-label="Search"
               className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] hover:bg-[#0088D8] transition-colors"
             >
               <Icon name="search" width={16} height={16} color="white" />
@@ -188,7 +197,7 @@ export function FAQContent() {
       {/* Table */}
       <div className="w-full rounded-xl border border-[#DFE1E7] overflow-hidden bg-white">
         <DragDropContext onDragEnd={handleDragEnd}>
-          <Droppable droppableId="faqs">
+          <Droppable droppableId="faqs" isDropDisabled={!isReorderingEnabled}>
             {(provided) => (
               <div
                 ref={provided.innerRef}
@@ -196,7 +205,7 @@ export function FAQContent() {
                 className="flex flex-col w-full"
               >
                 {localFAQs.length === 0 ? (
-                  <div className="flex items-center justify-center py-12 text-[#777980] font-inter text-sm">
+                  <div className="flex items-center justify-center py-12 text-muted font-inter text-sm">
                     No FAQs found. Add your first FAQ!
                   </div>
                 ) : (
@@ -205,6 +214,7 @@ export function FAQContent() {
                       key={faq.id}
                       faq={faq}
                       index={index}
+                      isDragDisabled={!isReorderingEnabled}
                       onEdit={handleEdit}
                       onDelete={handleDelete}
                     />

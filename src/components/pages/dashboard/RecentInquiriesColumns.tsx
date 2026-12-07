@@ -1,3 +1,5 @@
+import { accessibleTextColor } from "@/lib/contrast";
+import { useState } from "react";
 import type { Column } from "@/components/ui/DataTable";
 import { Icon } from "@/components/ui/Icon";
 import type { StageOption } from "@/components/ui/StageDropdown";
@@ -13,7 +15,44 @@ function getStageFromName(
   name: string,
   stages: StageOption[],
 ): StageOption | undefined {
-  return stages.find((s) => s.value === name);
+  const target = (name ?? "").trim().toLowerCase();
+  return stages.find(
+    (s) =>
+      s.value === name ||
+      s.value?.toLowerCase() === target ||
+      s.label?.toLowerCase() === target,
+  );
+}
+
+/** Custom stage icon with a fallback to the default icon when the image URL fails to load. */
+function StageBadgeIcon({
+  iconUrl,
+  displayName,
+  color,
+}: {
+  iconUrl: string;
+  displayName: string;
+  color: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    return (
+      <Icon name={getDefaultStageIcon(displayName)} width={14} height={14} color={color} />
+    );
+  }
+  return (
+    <div className="w-3.5 h-3.5 flex items-center justify-center">
+      <Image
+        src={iconUrl}
+        alt="stage icon"
+        width={14}
+        height={14}
+        className="object-contain"
+        unoptimized
+        onError={() => setFailed(true)}
+      />
+    </div>
+  );
 }
 
 function hasCustomIcon(stage: StageOption | undefined): boolean {
@@ -82,20 +121,10 @@ export function recentInquiriesColumns(
         return (
           <span
             className="inline-flex py-[6px] px-2 justify-center items-center gap-1 rounded text-sm capitalize"
-            style={{ backgroundColor: tintedBg, color: color }}
+            style={{ backgroundColor: tintedBg, color: accessibleTextColor(color) }}
           >
             {hasIcon && iconUrl ? (
-              <div className="w-3.5 h-3.5 flex items-center justify-center">
-                <Image
-                  src={iconUrl}
-                  alt="stage icon"
-                  width={14}
-                  height={14}
-                  className="object-contain"
-                  unoptimized
-                  // crossOrigin="anonymous"
-                />
-              </div>
+              <StageBadgeIcon iconUrl={iconUrl} displayName={displayName} color={color} />
             ) : (
               <Icon
                 name={getDefaultStageIcon(displayName)}

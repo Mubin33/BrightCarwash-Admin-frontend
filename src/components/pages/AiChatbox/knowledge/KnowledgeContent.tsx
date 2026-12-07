@@ -25,6 +25,8 @@ export function KnowledgeContent() {
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [selectedFileId, setSelectedFileId] = useState<number | null>(null);
     const [fileToDelete, setFileToDelete] = useState<KnowledgeFile | null>(null);
+    const [uploadError, setUploadError] = useState<string | null>(null);
+    const [retryTarget, setRetryTarget] = useState<KnowledgeFile | null>(null);
 
     const { data: files, isLoading, refetch } = useGetKnowledgeFilesQuery();
     const [uploadFile, { isLoading: isUploading }] = useUploadKnowledgeFileMutation();
@@ -50,15 +52,44 @@ export function KnowledgeContent() {
         }
     };
 
-    const handleUpload = async (title: string, file: File) => {
+    const openUpload = (retry: KnowledgeFile | null = null) => {
+        setRetryTarget(retry);
+        setUploadError(null);
+        setIsModalOpen(true);
+    };
+
+    const closeUpload = () => {
+        setIsModalOpen(false);
+        setUploadError(null);
+        setRetryTarget(null);
+    };
+
+    const handleUpload = async (title: string, file: File): Promise<boolean> => {
+        setUploadError(null);
         try {
-            await uploadFile({ title, file }).unwrap();
-            toast.success('File uploaded successfully');
-            setIsModalOpen(false);
+            await uploadFile({ title, file, knownIds: (files ?? []).map((f) => f.id) }).unwrap();
+        } catch (err) {
+            // The failed upload is not kept in the list (#80); the modal keeps the file for a retry.
+            const message =
+                (err as { error?: string } | undefined)?.error || 'The document could not be processed.';
+            setUploadError(message);
+            toast.error(`Upload failed: ${message}`);
             refetch();
-        } catch {
-            toast.error('Failed to upload file');
+            return false;
         }
+
+        // A successful retry replaces the document that had failed.
+        if (retryTarget) {
+            try {
+                await deleteFile(retryTarget.id).unwrap();
+            } catch {
+                toast.warning(`"${retryTarget.title}" was uploaded again, but the failed copy could not be removed.`);
+            }
+        }
+        toast.success('File uploaded successfully');
+        closeUpload();
+        refetch();
+        return true;
     };
 
     const handleView = (id: number) => {
@@ -111,13 +142,14 @@ export function KnowledgeContent() {
                 handleExport(file);
             }
         },
-        isDeleting
+        isDeleting,
+        (file: KnowledgeFile) => openUpload(file)
     );
 
     return (
         <>
             <div className="flex flex-col items-start gap-8 w-full">
-                <KnowledgeHeader onUploadClick={() => setIsModalOpen(true)} />
+                <KnowledgeHeader onUploadClick={() => openUpload()} />
 
                 <div className="w-full rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-200 overflow-hidden">
                     <DataTable
@@ -131,9 +163,11 @@ export function KnowledgeContent() {
 
             <KnowledgeUploadModal
                 isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
+                onClose={closeUpload}
                 onUpload={handleUpload}
                 isUploading={isUploading}
+                uploadError={uploadError}
+                initialTitle={retryTarget?.title ?? ''}
             />
 
             <KnowledgeViewModal

@@ -2,7 +2,6 @@
 
 import { SettingsTabs } from "./SettingsTabs";
 import { ProfileSettings } from "./ProfileSettings";
-import { BusinessSettings } from "./BusinessSettings";
 import { SecuritySettings } from "./SecuritySettings";
 import type { SettingsTab } from "@/types/settings";
 import BusinessHours from "../website-cms/BusinessHours/BusinessHours";
@@ -14,7 +13,7 @@ interface SettingsContentProps {
     businessHours?: boolean;
 }
 
-export function SettingsContent({ profile, business, security, businessHours }: SettingsContentProps) {
+export function SettingsContent({ profile, security, businessHours }: SettingsContentProps) {
     const tab: SettingsTab = profile
         ? "profile"
         : security

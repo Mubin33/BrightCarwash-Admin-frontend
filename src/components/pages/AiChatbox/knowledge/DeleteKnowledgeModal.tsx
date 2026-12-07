@@ -65,7 +65,7 @@ export function DeleteKnowledgeModal({
             <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
               Delete Document
             </span>
-            <p className="text-[#777980] font-inter text-xs">
+            <p className="text-muted font-inter text-xs">
               Confirm knowledge base document deletion
             </p>
           </div>
@@ -91,7 +91,7 @@ export function DeleteKnowledgeModal({
             </span>
           </div>
 
-          <div className="flex flex-col gap-1 text-[#777980] text-[12px] pt-2 border-t border-[#E8E8E9]">
+          <div className="flex flex-col gap-1 text-muted text-[12px] pt-2 border-t border-[#E8E8E9]">
             <div className="flex items-center justify-between">
               <span className="text-[#98A2B3]">Chunks:</span>
               <span className="text-[#344054] font-medium">

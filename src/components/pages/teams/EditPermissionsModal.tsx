@@ -245,12 +245,12 @@ export const EditPermissionsModal = memo(function EditPermissionsModal({
             return (
               <div key={module}>
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-xs font-bold uppercase tracking-widest text-[#777980]">
+                  <h3 className="text-xs font-bold uppercase tracking-widest text-muted">
                     {module}
                   </h3>
 
                   <label
-                    className={`flex items-center gap-1.5 text-xs text-[#777980] ${
+                    className={`flex items-center gap-1.5 text-xs text-muted ${
                       isReadOnly
                         ? "cursor-default opacity-70"
                         : "cursor-pointer hover:text-[#1B1B1B]"

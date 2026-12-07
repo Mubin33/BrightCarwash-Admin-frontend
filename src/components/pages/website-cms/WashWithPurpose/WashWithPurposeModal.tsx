@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Upload } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { toast } from "react-toastify";
@@ -65,6 +65,13 @@ export function WashWithPurposeModal({
     }
   }, [isOpen]);
 
+  const handleClose = useCallback(() => {
+    setIsVisible(false);
+    setTimeout(() => {
+      onClose();
+    }, 300);
+  }, [onClose]);
+
   // Click outside handler
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -81,14 +88,7 @@ export function WashWithPurposeModal({
     }
 
     return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [isOpen]);
-
-  const handleClose = () => {
-    setIsVisible(false);
-    setTimeout(() => {
-      onClose();
-    }, 300);
-  };
+  }, [isOpen, handleClose]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -201,7 +201,7 @@ export function WashWithPurposeModal({
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="faq-question"
-                className="text-[#777980] font-inter text-base font-normal leading-[130%]"
+                className="text-muted font-inter text-base font-normal leading-[130%]"
               >
                 Question *
               </label>
@@ -221,7 +221,7 @@ export function WashWithPurposeModal({
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="faq-answer"
-                className="text-[#777980] font-inter text-base font-normal leading-[130%]"
+                className="text-muted font-inter text-base font-normal leading-[130%]"
               >
                 Answer *
               </label>
@@ -239,7 +239,7 @@ export function WashWithPurposeModal({
 
             {/* Icon Upload */}
             <div className="flex flex-col gap-2">
-              <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+              <label className="text-muted font-inter text-base font-normal leading-[130%]">
                 Icon
               </label>
               <div className="flex items-center gap-4">
@@ -284,7 +284,7 @@ export function WashWithPurposeModal({
             </div>
             {/* Publish Status */}
             <div className="flex flex-col gap-2">
-              <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+              <label className="text-muted font-inter text-base font-normal leading-[130%]">
                 Status
               </label>
               <div className="flex items-center gap-2">

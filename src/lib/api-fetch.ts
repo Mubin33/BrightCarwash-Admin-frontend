@@ -231,7 +231,8 @@ export async function fetchFromBackend<T>(
     } catch {
       // Response was not JSON
     }
-    throw new Error(errorMsg);
+    // The HTTP status rides on the error so a caller can tell "does not exist" (404) from a failed read.
+    throw Object.assign(new Error(errorMsg), { status: res.status });
   }
 
   const text = await res.text();

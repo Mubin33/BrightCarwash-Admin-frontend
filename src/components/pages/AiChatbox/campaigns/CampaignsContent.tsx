@@ -115,10 +115,10 @@ export function CampaignsContent() {
     is_active: boolean;
     start_date?: string;
     end_date?: string;
-  }) => {
+  }): Promise<boolean> => {
     if (!canCreate) {
       toast.error("You do not have permission to create campaigns");
-      return;
+      return false;
     }
     try {
       await createCampaign({
@@ -128,8 +128,11 @@ export function CampaignsContent() {
       toast.success("Campaign created successfully");
       setIsCreateModalOpen(false);
       refetch();
-    } catch {
-      toast.error("Failed to create campaign");
+      return true;
+    } catch (err) {
+      const detail = (err as { error?: string } | undefined)?.error;
+      toast.error(detail ? `Failed to create campaign: ${detail}` : "Failed to create campaign");
+      return false;
     }
   };
 

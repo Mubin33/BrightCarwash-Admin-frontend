@@ -16,7 +16,7 @@ export function ComingSoon({ title, description }: ComingSoonProps) {
             <h3 className="text-[#1B1B1B] font-inter text-2xl font-semibold mb-2">
                 {title}
             </h3>
-            <p className="text-[#777980] font-inter text-base max-w-md">
+            <p className="text-muted font-inter text-base max-w-md">
                 {description || "This feature is coming soon. We're working hard to bring it to you."}
             </p>
         </div>

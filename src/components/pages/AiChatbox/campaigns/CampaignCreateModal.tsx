@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -19,7 +19,7 @@ interface CampaignCreateModalProps {
         is_active: boolean;
         start_date?: string;
         end_date?: string;
-    }) => Promise<void>;
+    }) => Promise<void | boolean>;
     isCreating: boolean;
     canChangeStatus?: boolean;
 }
@@ -76,7 +76,7 @@ export function CampaignCreateModal({
             return;
         }
 
-        await onCreate({
+        const created = await onCreate({
             title: title.trim(),
             description: description.trim(),
             image: selectedFile,
@@ -84,6 +84,9 @@ export function CampaignCreateModal({
             start_date: startDate || undefined,
             end_date: endDate || undefined,
         });
+
+        // Keep what the user typed when the request failed so they can retry
+        if (created === false) return;
 
         setTitle('');
         setDescription('');
@@ -137,13 +140,13 @@ export function CampaignCreateModal({
                             <div className="flex items-start gap-4">
                                 <div className="p-5 bg-gray-50 rounded-lg outline outline-2 outline-offset-[-2px] outline-zinc-200 flex justify-start items-center">
                                     {previewUrl ? (
-                                        <Image
+                                        <ImageWithFallback
                                             src={previewUrl}
                                             alt="Preview"
-                                            unoptimized
                                             width={32}
                                             height={32}
                                             className="w-8 h-8 object-cover rounded"
+                                            fallback={<Icon name="image" width={32} height={32} />}
                                         />
                                     ) : (
                                         <Icon name="upload" width={32} height={32} />

@@ -113,7 +113,7 @@ export function CreateNewsForm() {
                         isLoading={submittingType === 'draft'}
                         loadingText="Saving..."
                         disabled={submittingType !== null}
-                        className="py-2.5 px-4 text-[#777980]"
+                        className="py-2.5 px-4 text-muted"
                     >
                         Save as a draft
                     </Button>

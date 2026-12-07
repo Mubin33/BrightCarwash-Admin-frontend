@@ -74,7 +74,7 @@ export function RecipientsModal({
       <span className="text-[#1D1F2C] font-inter text-2xl font-medium leading-[100%]">
         Recipients
       </span>
-      <span className="text-[#777980] font-inter text-sm font-normal leading-[132%]">
+      <span className="text-muted font-inter text-sm font-normal leading-[132%]">
         The people who receive your campaign.
       </span>
     </div>
@@ -92,7 +92,7 @@ export function RecipientsModal({
         <div className="w-full h-px bg-[#DFE1E7]" />
 
         <div>
-          <label className="block text-[#777980] font-inter text-sm font-normal leading-[130%] mb-1.5">
+          <label className="block text-muted font-inter text-sm font-normal leading-[130%] mb-1.5">
             Search Groups
           </label>
           <input
@@ -105,7 +105,7 @@ export function RecipientsModal({
         </div>
 
         <div>
-          <label className="block text-[#777980] font-inter text-base font-normal leading-[130%] mb-1.5">
+          <label className="block text-muted font-inter text-base font-normal leading-[130%] mb-1.5">
             Lead Groups
           </label>
           {isLoading ? (
@@ -113,7 +113,7 @@ export function RecipientsModal({
               <div className="w-6 h-6 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin" />
             </div>
           ) : filteredGroups.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-8 text-[#777980] font-inter text-sm">
+            <div className="flex flex-col items-center justify-center py-8 text-muted font-inter text-sm">
               {searchTerm
                 ? "No groups match your search"
                 : "No lead groups available"}
@@ -135,7 +135,7 @@ export function RecipientsModal({
                     <span className="text-[#1B1B1B] font-inter text-sm font-medium">
                       {group.name}
                     </span>
-                    <span className="text-[#777980] font-inter text-xs">
+                    <span className="text-muted font-inter text-xs">
                       {group._count?.leads || 0} leads
                     </span>
                   </div>

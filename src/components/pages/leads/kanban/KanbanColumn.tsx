@@ -86,7 +86,7 @@ export function KanbanColumn({
               variant="icon"
               title="Edit stage"
               onClick={() => setIsEditModalOpen(true)}
-              className="flex p-1.5 items-center rounded-lg border border-transparent text-[#777980] cursor-pointer hover:bg-white/70 hover:border-[#D0D5DD] hover:text-[#0098E8] transition-all duration-200"
+              className="flex p-1.5 items-center rounded-lg border border-transparent text-muted cursor-pointer hover:bg-white/70 hover:border-[#D0D5DD] hover:text-[#0098E8] transition-all duration-200"
             >
               <Pencil size={15} />
             </Button>
@@ -95,7 +95,7 @@ export function KanbanColumn({
               title="Delete stage"
               disabled={title === "Converted"}
               onClick={() => setIsDeleteModalOpen(true)}
-              className="flex p-1.5 items-center rounded-lg border border-transparent text-[#777980] cursor-pointer hover:bg-white/70 hover:border-[#D0D5DD] hover:text-[#FF4345] transition-all duration-200 [&:disabled]:!cursor-not-allowed disabled:opacity-40"
+              className="flex p-1.5 items-center rounded-lg border border-transparent text-muted cursor-pointer hover:bg-white/70 hover:border-[#D0D5DD] hover:text-[#FF4345] transition-all duration-200 [&:disabled]:!cursor-not-allowed disabled:opacity-40"
             >
               <Trash2 size={15} />
             </Button>

@@ -8,8 +8,8 @@ import { ShieldAlert, ShieldCheck } from "lucide-react";
 const roleStyles: Record<string, string> = {
   Admin: "bg-[#FFE6E6] text-[#FF4345]",
   Manager: "bg-[#DCF7EA] text-[#006F1F]",
-  Staff: "bg-[#FFF7E6] text-[#FFAF00]",
-  "View Only": "bg-[#F8FAFB] text-[#777980]",
+  Staff: "bg-[#FFF7E6] text-[#8A5A00]",
+  "View Only": "bg-[#F8FAFB] text-muted",
 };
 
 interface BlockMemberModalProps {
@@ -58,7 +58,7 @@ export function BlockMemberModal({
             <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
               {isBlockAction ? "Block Team Member" : "Unblock Team Member"}
             </span>
-            <p className="text-[#777980] font-inter text-xs">
+            <p className="text-muted font-inter text-xs">
               {isBlockAction
                 ? "Confirm member status restriction"
                 : "Restore member access"}
@@ -89,7 +89,7 @@ export function BlockMemberModal({
             </span>
           </div>
 
-          <div className="flex flex-col gap-1 text-[#777980] text-[12px]">
+          <div className="flex flex-col gap-1 text-muted text-[12px]">
             <div className="flex items-center gap-1.5 truncate">
               <span className="text-[#98A2B3]">Email:</span>
               <span className="text-[#344054] font-medium truncate">

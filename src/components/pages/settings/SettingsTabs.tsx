@@ -34,7 +34,7 @@ export function SettingsTabs() {
                         href={tab.href}
                         className={`flex py-2 px-3 justify-center items-center gap-1 rounded-md text-sm font-inter transition-colors ${isActive
                                 ? "bg-white text-[#1B1B1B] font-medium shadow-[0px_4px_4px_0px_rgba(0,0,0,0.05)]"
-                                : "text-[#777980] font-normal hover:text-[#1B1B1B]"
+                                : "text-muted font-normal hover:text-[#1B1B1B]"
                             }`}
                     >
                         {tab.label}

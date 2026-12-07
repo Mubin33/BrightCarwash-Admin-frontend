@@ -8,6 +8,13 @@ export const PERMISSIONS = {
   chatbot: {
     view: "chatbot-dashboard:view" as const,
   },
+  // Chatbot service permissions (apps/common/permissions.py ROUTE_PERMISSIONS), one per page (A-31)
+  chatbot_session: {
+    read: "chatbot-session:read" as const,
+  },
+  knowledge_base: {
+    read: "knowledge-base:read" as const,
+  },
   chatbot_campaign: {
     read: "chatbot_campaign:read" as const,
     create: "chatbot_campaign:create" as const,
@@ -32,12 +39,15 @@ export const PERMISSIONS = {
     update: "campaign:update" as const,
     delete: "campaign:delete" as const,
     launch: "campaign:launch" as const,
+    change_status: "campaign:change_status" as const,
   },
   member: {
     read: "member:read" as const,
     block: "member:block" as const,
     unblock: "member:unblock" as const,
     roles_update: "member:roles_update" as const,
+    two_factor_reset: "member:2fa_reset" as const,
+    reset_2fa: "member:2fa_reset" as const,
   },
   role: {
     read: "role:read" as const,
@@ -89,11 +99,17 @@ export const PERMISSIONS = {
   },
   mail_management: {
     view_logs: "mail-management:view_logs" as const,
+    delete_logs: "mail-management:delete_logs" as const,
     send_email: "mail-management:send_email" as const,
   },
   payment_transaction: {
     read: "payment-transaction:read" as const,
     export: "payment-transaction:export" as const,
+  },
+  notification: {
+    read: "notification:read" as const,
+    update: "notification:update" as const,
+    metrics: "notification:metrics" as const,
   },
   activity_log: {
     read: "activity-log:read" as const,
@@ -127,6 +143,9 @@ export const PERMISSIONS = {
     create: "user:create" as const,
     update: "user:update" as const,
     delete: "user:delete" as const,
+  },
+  quote: {
+    read: "quote:read" as const,
   },
   lead_group: {
     read: "lead_group:read" as const,
@@ -163,26 +182,8 @@ export function hasPermission(
     r.toLowerCase().replace(/[\s_-]/g, ""),
   );
 
-  // Special case for AI Chatbot (Finding A-6 / D-12):
-  // The chatbot dashboard service admits only admin-level roles ('admin', 'superadmin', 'superuser').
-  // Checks all assigned roles so admins with secondary roles are not blocked.
-  const isChatbotDashboardPerm = (p: string) => {
-    const lp = p.toLowerCase();
-    return lp.startsWith("chatbot-dashboard") || lp === "chatbot:view";
-  };
-
-  const isChatbotCheck = Array.isArray(permission)
-    ? permission.every(isChatbotDashboardPerm)
-    : isChatbotDashboardPerm(permission);
-
-  if (isChatbotCheck) {
-    const isAllowedChatbotRole = normalizedRoles.some(
-      (nr) => nr === "admin" || nr === "superadmin" || nr === "superuser",
-    );
-    if (!isAllowedChatbotRole) {
-      return false;
-    }
-  }
+  // The chatbot pages have no role-name rule (A-31): the chatbot service admits a user who holds
+  // the route's permission, so each chatbot page is gated on that permission like any other page.
 
   // SuperAdmin role bypass across all assigned roles
   if (normalizedRoles.some((nr) => nr === "superadmin" || nr === "superuser")) {
@@ -230,12 +231,14 @@ export function hasPermission(
   return check(permission);
 }
 
+/** True when the user may open at least one AI Chatbox page (chats, knowledge or campaigns). */
 export function canAccessChatbot(
   user: { permissions?: string[]; role?: string; roles?: string[] } | null | undefined,
 ): boolean {
   return hasPermission(user, [
-    PERMISSIONS.chatbot_dashboard.view,
-    "chatbot-dashboard:*",
+    PERMISSIONS.chatbot_session.read,
+    PERMISSIONS.knowledge_base.read,
+    PERMISSIONS.chatbot_campaign.read,
   ]);
 }
 

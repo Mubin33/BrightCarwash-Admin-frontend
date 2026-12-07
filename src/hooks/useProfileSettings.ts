@@ -41,13 +41,7 @@ export function useProfileSettings(initialData: ProfileFormData) {
       setAvatarPreview(initialData.avatar);
       isInitialized.current = true;
     }
-  }, [
-    initialData.first_name,
-    initialData.last_name,
-    initialData.email,
-    initialData.phone,
-    initialData.avatar,
-  ]);
+  }, [initialData]);
 
   const updateField = useCallback(
     <K extends keyof ProfileFormData>(key: K, value: ProfileFormData[K]) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { apiFetch } from "@/lib/api-fetch";
+import { downloadLeadAttachment } from "@/lib/lead-attachment-download";
 
 import { useState, useEffect, useCallback } from "react";
 import { LeadInfoCard } from "@/components/pages/lead-detail/LeadInfoCard";
@@ -143,52 +144,9 @@ export function LeadDetailContent({ leadId }: Props) {
 			}
 
 
-			const response = await apiFetch(attachment.url);
-
-			if (!response.ok) {
-				throw new Error('Failed to download file');
-			}
-
-
-			const blob = await response.blob();
-
-			const contentDisposition = response.headers.get('Content-Disposition');
-			let fileName = attachment.fileName;
-			if (contentDisposition) {
-				const match = contentDisposition.match(/filename="?(.+?)"?$/);
-				if (match) fileName = match[1];
-			}
-
-			const url = window.URL.createObjectURL(blob);
-			const link = document.createElement('a');
-			link.href = url;
-			link.download = fileName;
-			document.body.appendChild(link);
-			link.click();
-			document.body.removeChild(link);
-			window.URL.revokeObjectURL(url);
-
-			toast.success(`Downloading ${fileName}`);
-		} catch (err) {
-			// A-H5 Fallback: Cross-origin storage reads may be blocked by CORS in the browser.
-			// Trigger direct browser navigation/download so the storage URL can be fetched directly.
-			const attachment = lead?.attachments?.find((a) => a.id === attachmentId);
-			if (attachment?.url) {
-				try {
-					const directLink = document.createElement('a');
-					directLink.href = attachment.url;
-					directLink.target = '_blank';
-					directLink.rel = 'noopener noreferrer';
-					directLink.download = attachment.fileName || 'download';
-					document.body.appendChild(directLink);
-					directLink.click();
-					document.body.removeChild(directLink);
-					toast.success(`Downloading ${attachment.fileName || 'attachment'}`);
-					return;
-				} catch {}
-			}
-			const error = err as { data?: { message?: string }; message?: string };
-			toast.error(error.message || 'Failed to download file');
+			await downloadLeadAttachment(attachment);
+		} catch {
+			toast.error('Failed to download file');
 		}
 	};
 
@@ -247,6 +205,7 @@ export function LeadDetailContent({ leadId }: Props) {
 				lead={lead}
 				stages={stages}
 				onSave={handleEditSave}
+				onReload={triggerRefresh}
 			/>
 		</div>
 	);

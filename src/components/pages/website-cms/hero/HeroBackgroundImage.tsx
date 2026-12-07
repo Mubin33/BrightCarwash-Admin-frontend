@@ -146,7 +146,7 @@ export function HeroBackgroundImage({
         <div className="flex gap-2">
           <Button
             variant="outline"
-            className="w-auto! flex! py-2.5 px-4 text-[#777980]"
+            className="w-auto! flex! py-2.5 px-4 text-muted"
             onClick={handleOpenPicker}
             disabled={isLoading}
           >
@@ -188,13 +188,13 @@ export function HeroBackgroundImage({
       />
 
       {imageUrls.length === 0 && !previewUrl && (
-        <div className="text-center py-4 text-[#777980] text-sm">
+        <div className="text-center py-4 text-muted text-sm">
           No background images uploaded yet. Add your first image above.
         </div>
       )}
 
       {isSaving && (
-        <div className="flex items-center justify-center gap-2 text-sm text-[#777980]">
+        <div className="flex items-center justify-center gap-2 text-sm text-muted">
           <div className="w-4 h-4 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin" />
           Saving...
         </div>

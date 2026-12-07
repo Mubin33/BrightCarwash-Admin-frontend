@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import {
   BUSINESS_TIMEZONE,
   formatBusinessDate,
@@ -7,55 +7,135 @@ import {
 } from '@/lib/date-utils';
 import { PERIOD_OPTIONS } from './ReportsContent';
 
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+function centralDate(ms: number): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Chicago',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(ms);
+}
+
+// Central midnight is always on a whole UTC hour (offset -05:00 or -06:00), so the first UTC hour
+// of the day whose Central date is `ymd` is the Central start of that day.
+function centralDayStart(ymd: string): number {
+  const [y, m, d] = ymd.split('-').map(Number);
+  for (let h = 0; h < 24; h++) {
+    const t = Date.UTC(y, m - 1, d, h);
+    if (centralDate(t) === ymd) return t;
+  }
+  throw new Error(`no Central midnight found for ${ymd}`);
+}
+
+// The report endpoints read a date-only startDate as the Central start of that day and a date-only
+// endDate as its last millisecond (backend DateHelper.parseStartDate / parseEndDate), and any
+// other value as the instant it names. These helpers apply the same rule, so the tests check the
+// instants a report really covers.
+function serverStart(value: string): string {
+  return new Date(DATE_ONLY.test(value) ? centralDayStart(value) : value).toISOString();
+}
+
+function serverEnd(value: string): string {
+  if (!DATE_ONLY.test(value)) return new Date(value).toISOString();
+  const [y, m, d] = value.split('-').map(Number);
+  const nextDay = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return new Date(centralDayStart(nextDay) - 1).toISOString();
+}
+
+const PERIODS = ['last30days', 'thisMonth', 'last6months', 'thisYear'];
+
 describe('AU8 (P1) / A-10: Business Time Zone Report Date Ranges & Lead Dates', () => {
   describe('Part 1: Report Date Ranges in Business Time Zone (America/Chicago)', () => {
-    it('gives identical bounds for viewers in Chicago and Dhaka for "last30days" around 1 November 2026', () => {
-      // 8:00 PM Central on October 31, 2026 = 01:00 UTC on November 1, 2026
-      // In Dhaka (UTC+6), local time is 7:00 AM on November 1, 2026
-      const instantAt8pmCentral = new Date('2026-11-01T01:00:00Z');
-
-      // Regardless of viewer's local machine timezone, getBusinessReportDateRange
-      // evaluates relative to the business timezone (America/Chicago)
-      const chicagoBounds = getBusinessReportDateRange('last30days', instantAt8pmCentral, 'America/Chicago');
-      const dhakaPerspective = getBusinessReportDateRange('last30days', instantAt8pmCentral, BUSINESS_TIMEZONE);
-
-      // In Central Time, the business date is October 31, 2026.
-      // 30 days prior to October 31 is October 1.
-      expect(chicagoBounds).toEqual({
-        startDate: '2026-10-01T00:00:00-05:00',
-        endDate: '2026-10-31T23:59:59-05:00',
-      });
-      expect(dhakaPerspective).toEqual(chicagoBounds);
+    const originalTz = process.env.TZ;
+    afterEach(() => {
+      if (originalTz === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTz;
     });
 
-    it('gives identical bounds for viewers in Chicago and Dhaka for "thisMonth" around 1 November 2026', () => {
-      // Instant 1: 8:00 PM Central on October 31, 2026 (01:00 UTC on Nov 1)
-      const instantOctober31 = new Date('2026-11-01T01:00:00Z');
-      const octRange = getBusinessReportDateRange('thisMonth', instantOctober31);
-      expect(octRange).toEqual({
-        startDate: '2026-10-01T00:00:00-05:00',
-        endDate: '2026-10-31T23:59:59-05:00',
-      });
-
-      // Instant 2: 9:00 AM Central on November 1, 2026 (14:00 UTC on Nov 1)
-      // In Dhaka (UTC+6), local time is 8:00 PM on November 1
-      const instantNovember1 = new Date('2026-11-01T14:00:00Z');
-      const novRange = getBusinessReportDateRange('thisMonth', instantNovember1);
-      expect(novRange).toEqual({
-        startDate: '2026-11-01T00:00:00-06:00',
-        endDate: '2026-11-01T23:59:59-06:00',
-      });
+    it('sends plain Central calendar dates, which the server reads as the Central start and end of day', () => {
+      for (const period of PERIODS) {
+        const range = getBusinessReportDateRange(period, new Date('2026-11-01T15:00:00Z'));
+        expect(range.startDate).toMatch(DATE_ONLY);
+        expect(range.endDate).toMatch(DATE_ONLY);
+      }
     });
 
-    it('correctly computes "last6months" and "thisYear" anchored to business timezone', () => {
+    it('A-29: starts a November 2026 report at Central midnight on 1 November, 05:00 UTC (daylight time ends at 2 AM)', () => {
+      const range = getBusinessReportDateRange('thisMonth', new Date('2026-11-15T18:00:00Z'));
+      expect(serverStart(range.startDate)).toBe('2026-11-01T05:00:00.000Z');
+    });
+
+    it('A-29: starts a report beginning 8 March 2026 at 06:00 UTC (daylight time starts at 2 AM)', () => {
+      // 30 days before 7 April 2026 (noon Central) is 8 March 2026.
+      const range = getBusinessReportDateRange('last30days', new Date('2026-04-07T17:00:00Z'));
+      expect(serverStart(range.startDate)).toBe('2026-03-08T06:00:00.000Z');
+      expect(range.startDate).toBe('2026-03-08');
+    });
+
+    it('A-29: ends a report on the last millisecond of the Central day, not one second early', () => {
+      const range = getBusinessReportDateRange('thisMonth', new Date('2026-11-01T14:00:00Z'));
+      // 1 November 2026 has 25 hours: it ends at 23:59:59.999 CST (-06:00).
+      expect(serverEnd(range.endDate)).toBe('2026-11-02T05:59:59.999Z');
+      expect(range.endDate).toBe('2026-11-01');
+    });
+
+    it('gives the same bounds to a viewer whose browser is in Dhaka as to one in Chicago', () => {
+      // 8:00 PM Central on October 31, 2026 = 01:00 UTC on November 1 = 7:00 AM on November 1 in Dhaka.
+      const instant = new Date('2026-11-01T01:00:00Z');
+      const rangesIn = (viewerZone: string) => {
+        process.env.TZ = viewerZone;
+        return {
+          offset: instant.getTimezoneOffset(),
+          ranges: PERIODS.map((p) => getBusinessReportDateRange(p, instant)),
+        };
+      };
+
+      const chicago = rangesIn('America/Chicago');
+      const dhaka = rangesIn('Asia/Dhaka');
+
+      // The viewer zone really changed (Dhaka is UTC+6, Chicago is UTC-5 on this date).
+      expect(chicago.offset).toBe(300);
+      expect(dhaka.offset).toBe(-360);
+      expect(dhaka.ranges).toEqual(chicago.ranges);
+      // Both use the Central business date, October 31, not Dhaka's November 1.
+      expect(dhaka.ranges[0]).toEqual({ startDate: '2026-10-01', endDate: '2026-10-31' });
+      expect(dhaka.ranges[1]).toEqual({ startDate: '2026-10-01', endDate: '2026-10-31' });
+    });
+
+    it('gives "thisMonth" the Central month on each side of midnight on 1 November 2026', () => {
+      // 8:00 PM Central on October 31, 2026 (01:00 UTC on Nov 1)
+      const octRange = getBusinessReportDateRange('thisMonth', new Date('2026-11-01T01:00:00Z'));
+      expect(octRange).toEqual({ startDate: '2026-10-01', endDate: '2026-10-31' });
+      expect(serverStart(octRange.startDate)).toBe('2026-10-01T05:00:00.000Z');
+      expect(serverEnd(octRange.endDate)).toBe('2026-11-01T04:59:59.999Z');
+
+      // 9:00 AM Central on November 1, 2026 (14:00 UTC)
+      const novRange = getBusinessReportDateRange('thisMonth', new Date('2026-11-01T14:00:00Z'));
+      expect(novRange).toEqual({ startDate: '2026-11-01', endDate: '2026-11-01' });
+    });
+
+    it('computes "last6months" and "thisYear" from the Central date', () => {
       const instant = new Date('2026-11-01T15:00:00Z'); // 10:00 AM Central on Nov 1
       const sixMonths = getBusinessReportDateRange('last6months', instant);
-      expect(sixMonths.startDate).toBe('2026-05-01T00:00:00-05:00');
-      expect(sixMonths.endDate).toBe('2026-11-01T23:59:59-06:00');
+      expect(sixMonths).toEqual({ startDate: '2026-05-01', endDate: '2026-11-01' });
+      expect(serverStart(sixMonths.startDate)).toBe('2026-05-01T05:00:00.000Z');
 
       const yearRange = getBusinessReportDateRange('thisYear', instant);
-      expect(yearRange.startDate).toBe('2026-01-01T00:00:00-06:00');
-      expect(yearRange.endDate).toBe('2026-11-01T23:59:59-06:00');
+      expect(yearRange).toEqual({ startDate: '2026-01-01', endDate: '2026-11-01' });
+      expect(serverStart(yearRange.startDate)).toBe('2026-01-01T06:00:00.000Z');
+    });
+
+    it('uses the time zone it is given for the business date', () => {
+      expect(getBusinessReportDateRange('thisMonth', new Date('2026-11-01T01:00:00Z'), BUSINESS_TIMEZONE)).toEqual({
+        startDate: '2026-10-01',
+        endDate: '2026-10-31',
+      });
+      expect(getBusinessReportDateRange('thisMonth', new Date('2026-11-01T01:00:00Z'), 'Asia/Dhaka')).toEqual({
+        startDate: '2026-11-01',
+        endDate: '2026-11-01',
+      });
     });
 
     it('exposes PERIOD_OPTIONS containing last30days, thisMonth, last6months, and thisYear', () => {

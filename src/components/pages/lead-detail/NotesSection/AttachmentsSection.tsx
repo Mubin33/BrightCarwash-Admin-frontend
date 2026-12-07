@@ -3,7 +3,9 @@
 import { useState, useMemo } from "react";
 import { formatFileDateTime } from "@/lib/date-utils";
 import { validateLeadAttachmentFile, LEAD_ATTACHMENT_ACCEPT } from "@/lib/file-validation";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import { toast } from "react-toastify";
+import { downloadLeadAttachment } from "@/lib/lead-attachment-download";
 import {
     Upload,
     Download,
@@ -69,10 +71,10 @@ function getFileIcon(mimeType: string, fileName: string) {
     }
     // Text files
     if (['txt', 'md', 'rtf'].includes(extension)) {
-        return { icon: FileCheck, color: 'text-[#777980]', bg: 'bg-[#F1F1F1]' };
+        return { icon: FileCheck, color: 'text-muted', bg: 'bg-[#F1F1F1]' };
     }
     // Default
-    return { icon: File, color: 'text-[#777980]', bg: 'bg-[#F1F1F1]' };
+    return { icon: File, color: 'text-muted', bg: 'bg-[#F1F1F1]' };
 }
 
 export function AttachmentsSection({
@@ -82,6 +84,18 @@ export function AttachmentsSection({
     onDownload,
 }: AttachmentsSectionProps) {
     const [isDragging, setIsDragging] = useState(false);
+    const confirm = useConfirm();
+
+    // The server deletes the file from storage permanently, so ask first (A-35).
+    const handleDeleteClick = async (attachment: Attachment) => {
+        if (!onDelete) return;
+        const confirmed = await confirm({
+            title: "Delete attachment",
+            message: `Are you sure you want to delete the file "${attachment.fileName}"? It is removed permanently and cannot be undone.`,
+            confirmLabel: "Delete",
+        });
+        if (confirmed) onDelete(attachment.id);
+    };
 
     const handleDownloadClick = (attachment: Attachment) => {
         if (onDownload) {
@@ -89,30 +103,8 @@ export function AttachmentsSection({
             return;
         }
 
-        // Safe fallback if onDownload is not provided: validate scheme against javascript: or unvalidated protocols
-        if (!attachment.url) {
-            toast.error("Download URL not found");
-            return;
-        }
-
-        try {
-            const parsed = new URL(attachment.url, window.location.origin);
-            if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-                toast.error("Invalid download URL scheme");
-                return;
-            }
-
-            const link = document.createElement("a");
-            link.href = parsed.href;
-            link.download = attachment.fileName || "download";
-            link.target = "_blank";
-            link.rel = "noopener noreferrer";
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        } catch {
-            toast.error("Failed to parse download URL");
-        }
+        // No handler given: still download with the authenticated request (N-65).
+        void downloadLeadAttachment(attachment);
     };
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -197,9 +189,9 @@ export function AttachmentsSection({
     return (
         <div className="flex flex-col gap-3">
             <div className="flex items-center justify-between">
-                <span className="text-[#777980] font-inter text-sm font-medium">Attachments</span>
+                <span className="text-muted font-inter text-sm font-medium">Attachments</span>
                 {attachments.length > 0 && (
-                    <span className="text-xs text-[#A5A5AB]">{attachments.length} files</span>
+                    <span className="text-xs text-[#6B6D75]">{attachments.length} files</span>
                 )}
             </div>
 
@@ -213,17 +205,18 @@ export function AttachmentsSection({
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
             >
-                <Upload size={24} className="text-[#777980]" />
+                <Upload size={24} className="text-muted" />
                 <div className="text-center">
                     <p className="text-sm text-[#1B1B1B]">
-                        Drag files here or <span className="text-[#0098E8] font-medium">browse</span>
+                        Drag files here or <span className="text-[#0072AD] font-medium">browse</span>
                     </p>
-                    <p className="text-xs text-[#A5A5AB] mt-0.5">PDF, JPG, PNG up to 25 MB</p>
+                    <p className="text-xs text-[#6B6D75] mt-0.5">PDF, JPG, PNG up to 25 MB</p>
                 </div>
                 <input
                     type="file"
                     multiple
                     accept={LEAD_ATTACHMENT_ACCEPT}
+                    aria-label="Upload attachments"
                     className="absolute inset-0 opacity-0 cursor-pointer"
                     onChange={handleFileChange}
                 />
@@ -232,7 +225,7 @@ export function AttachmentsSection({
             {/* ✅ Attachments List - Scrollable like Notes */}
             <div className="flex flex-col gap-2 max-h-48 overflow-y-auto adm-notes-scroll pr-1">
                 {attachments.length === 0 ? (
-                    <p className="text-sm text-[#777980] text-center py-4">No attachments yet</p>
+                    <p className="text-sm text-muted text-center py-4">No attachments yet</p>
                 ) : (
                     sortedAttachments.map((attachment) => (
                         <div
@@ -247,7 +240,7 @@ export function AttachmentsSection({
                                 <p className="text-sm font-medium text-[#1B1B1B] truncate">
                                     {attachment.fileName}
                                 </p>
-                                <p className="text-xs text-[#A5A5AB]">
+                                <p className="text-xs text-[#6B6D75]">
                                     {getFileDate(attachment)}
                                 </p>
                             </div>
@@ -256,15 +249,15 @@ export function AttachmentsSection({
                             <div className="flex items-center gap-1 shrink-0">
                                 <button
                                     onClick={() => handleDownloadClick(attachment)}
-                                    className="p-2 rounded-lg text-[#777980] hover:bg-[#F8FAFB] hover:text-[#1B1B1B] transition-colors"
+                                    className="p-2 rounded-lg text-muted hover:bg-[#F8FAFB] hover:text-[#1B1B1B] transition-colors"
                                     aria-label="Download file"
                                 >
                                     <Download size={18} />
                                 </button>
 
                                 <button
-                                    onClick={() => onDelete?.(attachment.id)}
-                                    className="p-2 rounded-lg text-[#777980] hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors"
+                                    onClick={() => handleDeleteClick(attachment)}
+                                    className="p-2 rounded-lg text-muted hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors"
                                     aria-label="Delete file"
                                 >
                                     <Trash2 size={18} />

@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { Icon } from '@/components/ui/Icon';
 import { getDefaultStageIcon } from '@/lib/stage-utils';
 
+const LOCAL_ICON_NAME = /^[A-Za-z0-9_-]+$/;
+
 interface StageIconProps {
     icon: string | null | undefined;
     stageName: string;
@@ -54,6 +56,13 @@ export function StageIcon({
                     width={size}
                     height={size}
                     className="object-contain"
+                    ref={(img) => {
+                        // An image that failed before hydration never fires onError on the client
+                        if (img && img.complete && img.naturalWidth === 0) {
+                            setIsLoading(false);
+                            setHasError(true);
+                        }
+                    }}
                     onError={() => {
                         setIsLoading(false);
                         setHasError(true);
@@ -64,10 +73,11 @@ export function StageIcon({
         );
     }
 
-    // Fallback: treat as local icon name
+    // Otherwise treat it as a local icon name (/icons/svgs/<name>.svg). Only plain names are used,
+    // so a stored value cannot inject into the icon URL; anything else gets the stage default.
     return (
         <Icon
-            name={defaultIcon}
+            name={LOCAL_ICON_NAME.test(icon) ? icon : defaultIcon}
             width={size}
             height={size}
             color={color}

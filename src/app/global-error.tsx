@@ -23,11 +23,11 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
           <h1 className="text-2xl font-bold text-[#1B1B1B] mb-2">
             Critical Application Error
           </h1>
-          <p className="text-sm text-[#777980] mb-6 leading-relaxed">
+          <p className="text-sm text-muted mb-6 leading-relaxed">
             A critical error interrupted the application shell. Please reload the application to restore functionality.
           </p>
           {error.digest && (
-            <p className="text-xs text-[#777980] bg-gray-50 border border-gray-200 rounded-md py-1.5 px-3 mb-6 font-mono inline-block">
+            <p className="text-xs text-muted bg-gray-50 border border-gray-200 rounded-md py-1.5 px-3 mb-6 font-mono inline-block">
               Error Ref: {error.digest}
             </p>
           )}

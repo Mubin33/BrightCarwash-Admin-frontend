@@ -27,8 +27,8 @@ export function FilterDropdown({
   fullWidth = false,
   buttonClassName = "",
   dropdownOffsetX = 0,
-  scrollable = false,
-  maxHeight = 200,
+  scrollable = true,
+  maxHeight = 360,
 }: FilterDropdownProps) {
   const [open, setOpen] = useState(false);
   const [dropdownStyle, setDropdownStyle] = useState<Record<string, string>>(
@@ -60,24 +60,25 @@ export function FilterDropdown({
   useEffect(() => {
     if (open && btnRef.current) {
       const rect = btnRef.current.getBoundingClientRect();
-      const dropdownHeight = Math.min(maxHeight, 300); // Approximate max height
       const spaceBelow = window.innerHeight - rect.bottom - 10;
       const spaceAbove = rect.top - 10;
 
-      const shouldGoUp = spaceBelow < dropdownHeight && spaceAbove > spaceBelow;
+      const shouldGoUp = spaceBelow < 220 && spaceAbove > spaceBelow;
       const finalPosition = shouldGoUp ? "top" : "bottom";
       setPosition(finalPosition);
 
+      const maxAllowed = shouldGoUp ? spaceAbove : spaceBelow;
+      const effectiveHeight = Math.min(maxHeight, Math.max(160, maxAllowed));
+
       setDropdownStyle({
         position: "fixed",
-        top:
-          finalPosition === "bottom"
-            ? `${rect.bottom + 4}px`
-            : `${rect.top - dropdownHeight - 4}px`,
+        ...(finalPosition === "bottom"
+          ? { top: `${rect.bottom + 4}px` }
+          : { bottom: `${window.innerHeight - rect.top + 4}px` }),
         left: `${rect.left + dropdownOffsetX}px`,
         width: fullWidth ? `${rect.width}px` : "auto",
         minWidth: fullWidth ? "auto" : "160px",
-        maxHeight: `${dropdownHeight}px`,
+        maxHeight: `${effectiveHeight}px`,
         zIndex: "9999",
       });
     }
@@ -106,7 +107,7 @@ export function FilterDropdown({
       >
         <span
           className={
-            buttonClassName ? "" : value ? "text-[#1B1B1B]" : "text-[#777980]"
+            buttonClassName ? "" : value ? "text-[#1B1B1B]" : "text-muted"
           }
         >
           {selectedLabel}
@@ -115,7 +116,7 @@ export function FilterDropdown({
           size={16}
           className={`transition-transform duration-200 shrink-0 ${
             open ? "rotate-180" : ""
-          } ${buttonClassName ? "text-inherit" : "text-[#777980]"}`}
+          } ${buttonClassName ? "text-inherit" : "text-muted"}`}
         />
       </button>
 

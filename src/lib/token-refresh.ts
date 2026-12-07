@@ -1,29 +1,24 @@
 import axios from 'axios';
-import { APP_CONFIG } from '@/configs/app.config';
-import {
-  getAccessToken,
-  getRefreshToken,
-  setTokens,
-  clearTokens,
-} from '@/lib/auth-client';
+import { clearTokens, setAccessToken } from '@/lib/auth-client';
+import { CSRF_COOKIE, CSRF_HEADER } from '@/lib/bff/session-cookies';
+
+/** Same-origin BFF route (src/app/api/auth/refresh). The refresh token is its HttpOnly cookie. */
+export const BFF_REFRESH_URL = '/api/auth/refresh';
+export const MFA_REAUTH_REQUIRED = 'MFA_REAUTH_REQUIRED';
 
 const REFRESH_TIMEOUT = 15000; // 15 seconds strict timeout
 const REFRESH_LOCK_NAME = 'brightside_auth_token_refresh_lock';
-// Held back until backend NU8 idempotency/grace period is deployed to prevent tripping reuse detection
-const MAX_TRANSIENT_RETRIES = 0;
-const TRANSIENT_RETRY_DELAY_MS = 500;
 
-function isRefusedRefresh(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false;
-  const status = (error as { response?: { status?: number } }).response?.status;
-  return status === 401 || status === 403;
+type RefreshOutcome =
+  | { ok: true; token: string }
+  | { ok: false; error: Error; refused: boolean; code?: string };
+
+function errorInfo(error: unknown): { status?: number; code?: string } {
+  const response = (error as { response?: { status?: number; data?: { code?: unknown } } })
+    ?.response;
+  const code = response?.data?.code;
+  return { status: response?.status, code: typeof code === 'string' ? code : undefined };
 }
-
-let isRefreshing = false;
-let failedQueue: Array<{
-  resolve: (token: string) => void;
-  reject: (error: Error) => void;
-}> = [];
 
 type SessionExpiredHandler = () => void;
 let sessionExpiredHandler: SessionExpiredHandler | null = null;
@@ -32,16 +27,18 @@ export function setOnSessionExpired(handler: SessionExpiredHandler): void {
   sessionExpiredHandler = handler;
 }
 
-function handleSessionExpired(tokenBeforeAttempt?: string | null): void {
-  // Guard against race conditions: if another tab already refreshed the access token, abort logout
-  if (tokenBeforeAttempt) {
-    const currentAccessToken = getAccessToken();
-    if (currentAccessToken && currentAccessToken !== tokenBeforeAttempt) {
-      return;
-    }
-  }
+let expiring = false;
 
+/** Where a refused refresh sends the user. MFA_REAUTH_REQUIRED gets its own message. */
+export function loginUrlFor(code?: string): string {
+  return code === MFA_REAUTH_REQUIRED ? '/login?reauth=true' : '/login?expired=true';
+}
+
+function handleSessionExpired(code?: string): void {
   clearTokens();
+  if (expiring) return;
+  expiring = true;
+
   if (sessionExpiredHandler) {
     try {
       sessionExpiredHandler();
@@ -55,6 +52,7 @@ function handleSessionExpired(tokenBeforeAttempt?: string | null): void {
       sessionStorage.clear();
     } catch {}
 
+    // The session cookie is shared, so every tab has lost its session: sign them all out.
     if ('BroadcastChannel' in window) {
       try {
         const channel = new BroadcastChannel('auth_permissions_sync');
@@ -63,121 +61,49 @@ function handleSessionExpired(tokenBeforeAttempt?: string | null): void {
       } catch {}
     }
 
-    window.location.assign('/login?expired=true');
+    window.location.assign(loginUrlFor(code));
   }
 }
 
-function processQueue(error: Error | null, token: string | null): void {
-  failedQueue.forEach(({ resolve, reject }) => {
-    if (error) {
-      reject(error);
-    } else if (token) {
-      resolve(token);
-    }
-  });
-  failedQueue = [];
+/** The CSRF token the BFF set in its readable cookie, or null when there is none. */
+export function readCsrfToken(): string | null {
+  if (typeof document === 'undefined') return null;
+  const prefix = `${CSRF_COOKIE}=`;
+  const entry = document.cookie.split('; ').find((part) => part.startsWith(prefix));
+  return entry ? decodeURIComponent(entry.slice(prefix.length)) : null;
 }
 
-async function performRefresh(
-  tokenBeforeWait: string | null,
-  refreshTokenBeforeWait: string | null,
-): Promise<string> {
-  // 1. Re-check if another tab already succeeded in refreshing while we waited for the lock
-  const currentAccessToken = getAccessToken();
-  if (currentAccessToken && tokenBeforeWait && currentAccessToken !== tokenBeforeWait) {
-    processQueue(null, currentAccessToken);
-    return currentAccessToken;
-  }
-
-  const refreshToken = getRefreshToken() || refreshTokenBeforeWait;
-  if (!refreshToken) {
-    handleSessionExpired(tokenBeforeWait);
-    const err = new Error('No refresh token available');
-    processQueue(err, null);
-    throw err;
-  }
-
-  let attempt = 0;
-
-  while (true) {
-    try {
-      const { data } = await axios.post(
-        `${APP_CONFIG.API_BASE_URL}/auth/refresh-tokens`,
-        {
-          refresh_token: refreshToken,
-        },
-        {
-          timeout: REFRESH_TIMEOUT,
-        },
-      );
-
-      const newAccessToken =
-        data.authorization?.access_token || data.access_token;
-      const newRefreshToken =
-        data.authorization?.refresh_token || data.refresh_token;
-
-      if (!newAccessToken) {
-        throw new Error('Refresh response missing access token');
-      }
-
-      setTokens(newAccessToken, newRefreshToken || refreshToken);
-      processQueue(null, newAccessToken);
-      return newAccessToken;
-    } catch (refreshError) {
-      // 2. Before treating as fatal session expiration, check if another tab refreshed concurrently
-      const latestAccessToken = getAccessToken();
-      if (latestAccessToken && tokenBeforeWait && latestAccessToken !== tokenBeforeWait) {
-        processQueue(null, latestAccessToken);
-        return latestAccessToken;
-      }
-
-      // A-H4 Grace period: wait briefly in case another tab concurrently succeeded
-      if (typeof window !== 'undefined') {
-        await new Promise((r) => setTimeout(r, 600));
-        const retryAccessToken = getAccessToken();
-        if (retryAccessToken && tokenBeforeWait && retryAccessToken !== tokenBeforeWait) {
-          processQueue(null, retryAccessToken);
-          return retryAccessToken;
-        }
-      }
-
-      const isRefused = isRefusedRefresh(refreshError);
-
-      // Transient errors (timeout, 500, offline): retry once before giving up
-      if (!isRefused && attempt < MAX_TRANSIENT_RETRIES) {
-        attempt++;
-        await new Promise((r) => setTimeout(r, TRANSIENT_RETRY_DELAY_MS));
-        const retryToken = getAccessToken();
-        if (retryToken && tokenBeforeWait && retryToken !== tokenBeforeWait) {
-          processQueue(null, retryToken);
-          return retryToken;
-        }
-        continue;
-      }
-
-      // ONLY refused refresh (401/403) logs out every tab and wipes storage
-      if (isRefused) {
-        processQueue(refreshError as Error, null);
-        handleSessionExpired(tokenBeforeWait);
-      } else {
-        // Transient error keeps session and campaign draft intact (A-8)
-        processQueue(refreshError as Error, null);
-      }
-
-      throw refreshError;
+async function performRefresh(): Promise<RefreshOutcome> {
+  try {
+    const csrf = readCsrfToken();
+    const { data } = await axios.post(BFF_REFRESH_URL, null, {
+      timeout: REFRESH_TIMEOUT,
+      withCredentials: true,
+      headers: csrf ? { [CSRF_HEADER]: csrf } : {},
+    });
+    const token = data?.access_token;
+    if (typeof token !== 'string' || !token) {
+      return { ok: false, error: new Error('Refresh response missing access token'), refused: false };
     }
+    setAccessToken(token);
+    return { ok: true, token };
+  } catch (error) {
+    const { status, code } = errorInfo(error);
+    return {
+      ok: false,
+      error: error instanceof Error ? error : new Error(String(error)),
+      // Only a refused refresh ends the session. Timeouts, 5xx and offline keep it (A-8).
+      refused: status === 401 || status === 403,
+      code,
+    };
   }
 }
 
 /**
- * Cross-tab mutual exclusion fallback for browsers without Web Locks API (A-H4).
- * Uses localStorage with an automatic lease timeout (6000ms) to prevent deadlocks.
+ * Cross-tab mutual exclusion fallback for browsers without the Web Locks API (A-H4).
+ * Uses a localStorage lease (6000ms) so a crashed tab cannot hold the lock forever.
  */
-async function requestFallbackLock(
-  lockName: string,
-  initialAccessToken: string | null,
-  action: () => Promise<string>,
-): Promise<string> {
+async function requestFallbackLock<T>(lockName: string, action: () => Promise<T>): Promise<T> {
   if (typeof window === 'undefined') {
     return await action();
   }
@@ -201,11 +127,7 @@ async function requestFallbackLock(
       }
       localStorage.setItem(LOCK_KEY, JSON.stringify({ tabId, expiresAt: now + LOCK_LEASE_MS }));
       const check = localStorage.getItem(LOCK_KEY);
-      if (check) {
-        const parsed = JSON.parse(check);
-        return parsed.tabId === tabId;
-      }
-      return true;
+      return check ? JSON.parse(check).tabId === tabId : true;
     } catch {
       return true;
     }
@@ -214,11 +136,8 @@ async function requestFallbackLock(
   const release = (): void => {
     try {
       const existing = localStorage.getItem(LOCK_KEY);
-      if (existing) {
-        const parsed = JSON.parse(existing);
-        if (parsed.tabId === tabId) {
-          localStorage.removeItem(LOCK_KEY);
-        }
+      if (existing && JSON.parse(existing).tabId === tabId) {
+        localStorage.removeItem(LOCK_KEY);
       }
     } catch {}
   };
@@ -226,10 +145,6 @@ async function requestFallbackLock(
   while (!tryAcquire()) {
     if (Date.now() - startTime > MAX_WAIT_MS) {
       break;
-    }
-    const currentToken = getAccessToken();
-    if (currentToken && initialAccessToken && currentToken !== initialAccessToken) {
-      return currentToken;
     }
     await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
@@ -241,76 +156,81 @@ async function requestFallbackLock(
   }
 }
 
-export function refreshAccessToken(): Promise<string> {
-  // If the current tab is already executing a refresh, queue onto the existing promise with strict timeout
-  if (isRefreshing) {
-    return new Promise((resolve, reject) => {
-      const timeoutId = setTimeout(() => {
-        failedQueue = failedQueue.filter((item) => item.resolve !== safeResolve);
-        reject(new Error('Token refresh queue timed out'));
-      }, REFRESH_TIMEOUT + 1000);
-
-      const safeResolve = (token: string) => {
-        clearTimeout(timeoutId);
-        resolve(token);
-      };
-
-      const safeReject = (error: Error) => {
-        clearTimeout(timeoutId);
-        reject(error);
-      };
-
-      failedQueue.push({ resolve: safeResolve, reject: safeReject });
-    });
-  }
-
-  const initialAccessToken = getAccessToken();
-  const initialRefreshToken = getRefreshToken();
-
-  if (!initialRefreshToken) {
-    handleSessionExpired(initialAccessToken);
-    return Promise.reject(new Error('No refresh token available'));
-  }
-
-  isRefreshing = true;
-
-  const refreshPromise = (async () => {
+/**
+ * Serialises refreshes across tabs. Every tab shares one rotating refresh cookie, and the
+ * backend treats a replayed refresh token as theft, so two tabs must never refresh at once.
+ */
+async function withRefreshLock(action: () => Promise<RefreshOutcome>): Promise<RefreshOutcome> {
+  if (typeof navigator !== 'undefined' && 'locks' in navigator) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const lockTimeout = controller ? setTimeout(() => controller.abort(), REFRESH_TIMEOUT) : null;
     try {
-      if (typeof navigator !== 'undefined' && 'locks' in navigator) {
-        // Prevent indefinite hang on lock acquisition with AbortController
-        const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const lockTimeout = controller ? setTimeout(() => controller.abort(), REFRESH_TIMEOUT) : null;
-        try {
-          const lockOptions = controller ? { signal: controller.signal } : undefined;
-          interface LockManagerWithSignal {
-            request(name: string, options: unknown, callback: () => Promise<string>): Promise<string>;
-          }
-          return await (navigator.locks as unknown as LockManagerWithSignal).request(REFRESH_LOCK_NAME, lockOptions, async () => {
-            return await performRefresh(initialAccessToken, initialRefreshToken);
-          });
-        } finally {
-          if (lockTimeout) clearTimeout(lockTimeout);
-        }
+      interface LockManagerWithSignal {
+        request(
+          name: string,
+          options: unknown,
+          callback: () => Promise<RefreshOutcome>,
+        ): Promise<RefreshOutcome>;
       }
-      // A-H4 Fallback: Web Locks unsupported (e.g. Safari < 15.4)
-      return await requestFallbackLock(
+      return await (navigator.locks as unknown as LockManagerWithSignal).request(
         REFRESH_LOCK_NAME,
-        initialAccessToken,
-        async () => performRefresh(initialAccessToken, initialRefreshToken),
+        controller ? { signal: controller.signal } : {},
+        async () => {
+          if (lockTimeout) clearTimeout(lockTimeout);
+          return action();
+        },
       );
-    } catch (error) {
-      // In case performRefresh threw outside or lock acquisition failed, ensure queue is drained
-      const err = error instanceof Error ? error : new Error(String(error));
-      processQueue(err, null);
-      throw err;
     } finally {
-      isRefreshing = false;
-      // Drain any lingering queue requests so queue never hangs indefinitely
-      if (failedQueue.length > 0) {
-        processQueue(new Error('Token refresh aborted or timed out'), null);
-      }
+      if (lockTimeout) clearTimeout(lockTimeout);
     }
-  })();
+  }
+  // A-H4 Fallback: Web Locks unsupported (e.g. Safari < 15.4)
+  return requestFallbackLock(REFRESH_LOCK_NAME, action);
+}
 
-  return refreshPromise;
+let inFlight: Promise<RefreshOutcome> | null = null;
+
+/** One refresh per tab at a time: concurrent callers share the same request. */
+function runRefresh(): Promise<RefreshOutcome> {
+  if (!inFlight) {
+    inFlight = withRefreshLock(performRefresh)
+      .catch(
+        (error): RefreshOutcome => ({
+          ok: false,
+          error: error instanceof Error ? error : new Error(String(error)),
+          refused: false,
+        }),
+      )
+      .finally(() => {
+        inFlight = null;
+      });
+  }
+  return inFlight;
+}
+
+/**
+ * Gets a new access token through the BFF. A refused refresh (401/403) signs every tab out and
+ * goes to the sign-in page; MFA_REAUTH_REQUIRED shows the "sign in again" message there.
+ */
+export async function refreshAccessToken(): Promise<string> {
+  const outcome = await runRefresh();
+  if (outcome.ok) return outcome.token;
+  if (outcome.refused) handleSessionExpired(outcome.code);
+  throw outcome.error;
+}
+
+/**
+ * Restores the in-memory access token after a page load. Never redirects: with no session it
+ * resolves to null and the caller shows the signed-out state.
+ */
+export async function restoreSession(): Promise<string | null> {
+  const outcome = await runRefresh();
+  return outcome.ok ? outcome.token : null;
+}
+
+/** Test hook: resets module state between tests. */
+export function __resetTokenRefreshForTests(): void {
+  inFlight = null;
+  expiring = false;
+  sessionExpiredHandler = null;
 }

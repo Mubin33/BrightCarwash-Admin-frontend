@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { apiFetch } from '@/lib/api-fetch';
-import axiosInstance from '@/lib/axios-instance';
 import { templateApi } from './template.api';
 import { configureStore } from '@reduxjs/toolkit';
 

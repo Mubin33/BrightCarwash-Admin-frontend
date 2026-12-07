@@ -28,7 +28,7 @@ export function Stepper({ steps, currentStep, onStepClick }: StepperProps) {
 										? 'bg-[#B23730] text-white border-[#B23730] shadow-md scale-110'
 										: step.id < currentStep
 											? 'bg-[#006F1F] text-white border-[#006F1F]'
-											: 'bg-white text-[#777980] border-[#DFE1E7] hover:border-[#B0B3BC]'
+											: 'bg-white text-muted border-[#DFE1E7] hover:border-[#B0B3BC]'
 								}`}
 							>
 								{step.id < currentStep ? '✓' : step.id}
@@ -38,7 +38,7 @@ export function Stepper({ steps, currentStep, onStepClick }: StepperProps) {
 									className={`mt-1 text-[10px] font-medium text-center transition-colors whitespace-nowrap ${
 										step.id === currentStep
 											? 'text-[#B23730]'
-											: 'text-[#777980]'
+											: 'text-muted'
 									}`}
 								>
 									{step.title}

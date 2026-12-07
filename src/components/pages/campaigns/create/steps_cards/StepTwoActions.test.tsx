@@ -1,220 +1,149 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { PERMISSIONS, hasPermission } from '@/lib/permissions';
+// @vitest-environment jsdom
+// TD-A1 (#230) / A-5: these tests drive the real StepTwoActions component. A failed launch after the
+// campaign was created must be retried on the SAME campaign id, and a second click while an action is in
+// flight must be ignored.
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
-describe('AU4 (P1) — Campaign Send now / Schedule retry & launch safety (A-5, N-9)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+const h = vi.hoisted(() => ({
+  create: vi.fn(),
+  update: vi.fn(),
+  launch: vi.fn(),
+  push: vi.fn(),
+  dispatch: vi.fn(),
+  token: { value: 'tok' as string | null },
+  permissions: { value: true },
+  toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() },
+}));
+
+vi.mock('@/hooks/usePermission', () => ({ usePermission: () => h.permissions.value }));
+vi.mock('react-redux', () => ({ useDispatch: () => h.dispatch }));
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: h.push }),
+  useSearchParams: () => new URLSearchParams(''),
+}));
+vi.mock('react-toastify', () => ({ toast: h.toast }));
+vi.mock('@/hooks/useCampaignActions', () => ({ useCampaignActions: () => ({ handleStatusAction: vi.fn() }) }));
+vi.mock('@/lib/auth-client', () => ({ getAccessToken: () => h.token.value }));
+vi.mock('@/services/campaign.api', () => ({
+  useCreateCampaignMutation: () => [h.create],
+  useLaunchCampaignMutation: () => [h.launch],
+  useUpdateCampaignMutation: () => [h.update],
+}));
+vi.mock('@/components/pages/campaigns/create/modals/ScheduleModal', () => ({
+  ScheduleModal: ({ isOpen, onSchedule }: { isOpen: boolean; onSchedule: (at: string) => void }) =>
+    isOpen ? <button onClick={() => onSchedule('2031-01-02T15:00:00.000Z')}>pick time</button> : null,
+}));
+
+import { StepTwoActions } from './StepTwoActions';
+
+const data = { name: 'Fall promo', tags: ['a'], subject: 'S', templateId: 't1', leadGroupId: 'g1' };
+const button = (label: string) => screen.getByText(label).closest('button') as HTMLButtonElement;
+const ok = (value: unknown = {}) => ({ unwrap: () => Promise.resolve(value) });
+const fail = (message: string) => ({ unwrap: () => Promise.reject(new Error(message)) });
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  h.token.value = 'tok';
+  h.permissions.value = true;
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  h.create.mockReturnValue(ok({ id: 'campaign_created_999' }));
+  h.update.mockReturnValue(ok());
+  h.launch.mockReturnValue(ok());
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe('StepTwoActions: retry after a failed launch (A-5)', () => {
+  it('Send now: a retry updates and relaunches the same campaign and does not create a second one', async () => {
+    h.launch.mockReturnValueOnce(fail('Launch failed: Brevo unavailable')).mockReturnValue(ok());
+    render(<StepTwoActions allFilled campaignData={data} />);
+
+    fireEvent.click(button('Send now'));
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Launch failed: Brevo unavailable'));
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.launch).toHaveBeenCalledWith('campaign_created_999');
+    expect(h.push).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(button('Send now').disabled).toBe(false));
+    fireEvent.click(button('Send now'));
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/campaigns'));
+
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.update).toHaveBeenCalledTimes(1);
+    expect(h.update).toHaveBeenCalledWith({
+      id: 'campaign_created_999',
+      data: { ...data, scheduledAt: null },
+    });
+    expect(h.launch).toHaveBeenCalledTimes(2);
+    expect(h.launch).toHaveBeenLastCalledWith('campaign_created_999');
+    expect(h.toast.success).toHaveBeenCalledWith('Campaign sent successfully!');
   });
 
-  describe('AU4.1 (A-5): Retry logic relaunches the same campaign ID after launch failure', () => {
-    it('AU4 / A-5: when launch fails after create, retrying relaunches the same campaign ID and does NOT create a second campaign', async () => {
-      let createdCampaignId: string | null = null;
-      let isSending = false;
+  it('Schedule for later: a retry reuses the created campaign id with the chosen time', async () => {
+    h.create.mockReturnValue(ok({ id: 'campaign_sched_111' }));
+    h.launch.mockReturnValueOnce(fail('Scheduler connection error')).mockReturnValue(ok());
+    render(<StepTwoActions allFilled campaignData={data} />);
 
-      const mockCreateCampaign = vi.fn().mockImplementation(async (payload) => {
-        return { id: 'campaign_created_999', ...payload };
-      });
+    fireEvent.click(button('Schedule for later'));
+    fireEvent.click(screen.getByText('pick time'));
+    await waitFor(() => expect(h.toast.error).toHaveBeenCalledWith('Scheduler connection error'));
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.create).toHaveBeenCalledWith({ ...data, scheduledAt: '2031-01-02T15:00:00.000Z' });
 
-      const mockUpdateCampaign = vi.fn().mockImplementation(async ({ id, data }) => {
-        return { id, ...data };
-      });
+    await waitFor(() => expect(button('Schedule for later').disabled).toBe(false));
+    fireEvent.click(button('Schedule for later'));
+    fireEvent.click(screen.getByText('pick time'));
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/campaigns'));
 
-      let launchAttempts = 0;
-      const mockLaunchCampaign = vi.fn().mockImplementation(async (id: string) => {
-        launchAttempts++;
-        if (launchAttempts === 1) {
-          throw new Error('Launch failed: Brevo service temporarily unavailable');
-        }
-        return { success: true, id };
-      });
-
-      const executeSendNow = async (campaignData: { name: string; templateId: string; subject: string; leadGroupId: string }) => {
-        const isActionInProgress = isSending;
-        if (isActionInProgress) return;
-
-        isSending = true;
-        try {
-          let targetId = createdCampaignId;
-          if (targetId) {
-            await mockUpdateCampaign({
-              id: targetId,
-              data: { ...campaignData, scheduledAt: null },
-            });
-          } else {
-            const created = await mockCreateCampaign({
-              ...campaignData,
-              scheduledAt: null,
-            });
-            targetId = created.id;
-            createdCampaignId = created.id;
-          }
-          await mockLaunchCampaign(targetId);
-        } finally {
-          isSending = false;
-        }
-      };
-
-      const campaignPayload = {
-        name: 'Fall Promo Campaign',
-        templateId: 'tpl_123',
-        subject: 'Special Discounts',
-        leadGroupId: 'grp_456',
-      };
-
-      // 1. First Send now attempt: create succeeds, launch fails
-      await expect(executeSendNow(campaignPayload)).rejects.toThrow('Launch failed');
-      expect(mockCreateCampaign).toHaveBeenCalledTimes(1);
-      expect(mockLaunchCampaign).toHaveBeenCalledTimes(1);
-      expect(mockLaunchCampaign).toHaveBeenCalledWith('campaign_created_999');
-      expect(createdCampaignId).toBe('campaign_created_999');
-
-      // 2. Retry Send now attempt: must NOT create a second campaign!
-      await executeSendNow(campaignPayload);
-
-      // CRITICAL A-5 assertion: createCampaign must STILL be called only once
-      expect(mockCreateCampaign).toHaveBeenCalledTimes(1);
-      expect(mockUpdateCampaign).toHaveBeenCalledTimes(1);
-      expect(mockUpdateCampaign).toHaveBeenCalledWith({
-        id: 'campaign_created_999',
-        data: { ...campaignPayload, scheduledAt: null },
-      });
-
-      // launchCampaign called second time with the SAME campaign ID
-      expect(mockLaunchCampaign).toHaveBeenCalledTimes(2);
-      expect(mockLaunchCampaign).toHaveBeenLastCalledWith('campaign_created_999');
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.update).toHaveBeenCalledWith({
+      id: 'campaign_sched_111',
+      data: { ...data, scheduledAt: '2031-01-02T15:00:00.000Z' },
     });
+    expect(h.launch).toHaveBeenLastCalledWith('campaign_sched_111');
+  });
+});
 
-    it('AU4 / A-5: retry via schedule campaign also reuses the created campaign ID without second create', async () => {
-      let createdCampaignId: string | null = null;
-      let isScheduling = false;
+describe('StepTwoActions: in-flight blocking (A-5)', () => {
+  it('disables every action and ignores a second click while Send now is running', async () => {
+    let finishCreate: (value: unknown) => void = () => {};
+    h.create.mockReturnValue({ unwrap: () => new Promise((resolve) => { finishCreate = resolve; }) });
+    render(<StepTwoActions allFilled campaignData={data} />);
 
-      const mockCreateCampaign = vi.fn().mockResolvedValue({ id: 'campaign_sched_111' });
-      const mockUpdateCampaign = vi.fn().mockResolvedValue({ id: 'campaign_sched_111' });
-      let scheduleLaunchAttempts = 0;
-      const mockLaunchCampaign = vi.fn().mockImplementation(async (id: string) => {
-        scheduleLaunchAttempts++;
-        if (scheduleLaunchAttempts === 1) {
-          throw new Error('Scheduler connection error');
-        }
-        return { success: true, id };
-      });
+    fireEvent.click(button('Send now'));
+    await waitFor(() => expect(screen.getByText('Sending...')).toBeTruthy());
+    expect(button('Sending...').disabled).toBe(true);
+    expect(button('Schedule for later').disabled).toBe(true);
+    expect(button('Save as Draft').disabled).toBe(true);
 
-      const executeScheduleCampaign = async (scheduledAt: string) => {
-        if (isScheduling) return;
-        isScheduling = true;
-        try {
-          let targetId = createdCampaignId;
-          if (targetId) {
-            await mockUpdateCampaign({
-              id: targetId,
-              data: { scheduledAt },
-            });
-          } else {
-            const created = await mockCreateCampaign({ scheduledAt });
-            targetId = created.id;
-            createdCampaignId = created.id;
-          }
-          await mockLaunchCampaign(targetId);
-        } finally {
-          isScheduling = false;
-        }
-      };
+    fireEvent.click(button('Sending...'));
+    fireEvent.click(button('Save as Draft'));
+    expect(h.create).toHaveBeenCalledTimes(1);
 
-      // First attempt fails at launch
-      await expect(executeScheduleCampaign('2026-11-01T10:00:00Z')).rejects.toThrow('Scheduler connection error');
-      expect(mockCreateCampaign).toHaveBeenCalledTimes(1);
-      expect(createdCampaignId).toBe('campaign_sched_111');
+    finishCreate({ id: 'slow_campaign_1' });
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/campaigns'));
+    expect(h.create).toHaveBeenCalledTimes(1);
+    expect(h.launch).toHaveBeenCalledTimes(1);
+    expect(h.launch).toHaveBeenCalledWith('slow_campaign_1');
+  });
+});
 
-      // Retry scheduling succeeds without re-creating
-      await executeScheduleCampaign('2026-11-01T10:00:00Z');
-      expect(mockCreateCampaign).toHaveBeenCalledTimes(1); // Still 1!
-      expect(mockUpdateCampaign).toHaveBeenCalledWith({
-        id: 'campaign_sched_111',
-        data: { scheduledAt: '2026-11-01T10:00:00Z' },
-      });
-      expect(mockLaunchCampaign).toHaveBeenLastCalledWith('campaign_sched_111');
-    });
+describe('StepTwoActions: guards and permissions', () => {
+  it('hides Send now and Schedule for later without campaign:launch', () => {
+    h.permissions.value = false;
+    render(<StepTwoActions allFilled campaignData={data} />);
+    expect(screen.queryByText('Send now')).toBeNull();
+    expect(screen.queryByText('Schedule for later')).toBeNull();
   });
 
-  describe('AU4.2 (A-5): Campaign launch permission check (campaign:launch)', () => {
-    it('defines campaign:launch in PERMISSIONS', () => {
-      expect(PERMISSIONS.campaign.launch).toBe('campaign:launch');
-      expect(PERMISSIONS.campaign.create).toBe('campaign:create');
-    });
-
-    it('denies launch access to user with only campaign:create (Send now hidden without campaign:launch)', () => {
-      const creatorOnlyUser = {
-        role: 'MarketingDraftsman',
-        permissions: ['campaign:create', 'campaign:read'],
-      };
-
-      // User has create permission
-      expect(hasPermission(creatorOnlyUser, PERMISSIONS.campaign.create)).toBe(true);
-
-      // User lacks launch permission -> Send now & Schedule buttons are hidden
-      expect(hasPermission(creatorOnlyUser, PERMISSIONS.campaign.launch)).toBe(false);
-    });
-
-    it('allows launch access to user with campaign:launch permission', () => {
-      const launcherUser = {
-        role: 'MarketingManager',
-        permissions: ['campaign:create', 'campaign:launch'],
-      };
-
-      expect(hasPermission(launcherUser, PERMISSIONS.campaign.launch)).toBe(true);
-    });
-
-    it('allows launch access to Super User / SuperAdmin role', () => {
-      const superUser = {
-        role: 'Super Admin',
-        permissions: [],
-      };
-
-      expect(hasPermission(superUser, PERMISSIONS.campaign.launch)).toBe(true);
-    });
-  });
-
-  describe('AU4.3 (A-5): In-flight action blocking (all buttons disabled in flight)', () => {
-    it('disables all actions and blocks second clicks when an action is in progress', async () => {
-      let isSending = false;
-      const isScheduling = false;
-      const isSavingDraft = false;
-
-      const mockCreateCampaign = vi.fn().mockImplementation(async () => {
-        // Simulate async network latency
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        return { id: 'slow_campaign_1' };
-      });
-      const mockLaunchCampaign = vi.fn().mockResolvedValue({ success: true });
-
-      const handleSend = async () => {
-        const isActionInProgress = isSending || isScheduling || isSavingDraft;
-        if (isActionInProgress) return; // In-flight click ignored!
-
-        isSending = true;
-        try {
-          const created = await mockCreateCampaign();
-          await mockLaunchCampaign(created.id);
-        } finally {
-          isSending = false;
-        }
-      };
-
-      // Start first send (takes 50ms)
-      const promise1 = handleSend();
-
-      // Check state while in-flight
-      const isActionInProgressWhileFlight = isSending || isScheduling || isSavingDraft;
-      expect(isActionInProgressWhileFlight).toBe(true);
-
-      // Second click while in-flight
-      const promise2 = handleSend();
-
-      await Promise.all([promise1, promise2]);
-
-      // mockCreateCampaign should only have been called ONCE because second click was blocked in flight
-      expect(mockCreateCampaign).toHaveBeenCalledTimes(1);
-      expect(mockLaunchCampaign).toHaveBeenCalledTimes(1);
-    });
+  it('redirects to login and creates nothing when there is no access token', async () => {
+    h.token.value = null;
+    render(<StepTwoActions allFilled campaignData={data} />);
+    fireEvent.click(button('Send now'));
+    await waitFor(() => expect(h.push).toHaveBeenCalledWith('/login'));
+    expect(h.create).not.toHaveBeenCalled();
   });
 });

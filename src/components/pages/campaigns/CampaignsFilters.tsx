@@ -4,6 +4,7 @@ import { Search } from "lucide-react";
 import { FilterDropdown } from "@/components/ui/FilterDropdown";
 import type { CampaignType, CampaignStatus } from "@/types/campaign";
 import { STATUS_FILTERS } from "@/types/campaign";
+import { isServerCampaignStatus } from "@/services/campaign.api";
 
 interface CampaignsFiltersProps {
     searchQuery: string;
@@ -33,7 +34,7 @@ export function CampaignsFilters({
                 <SearchInput value={searchQuery} onChange={onSearchChange} />
                 <FilterDropdown
                     label="All Status"
-                    options={STATUS_FILTERS.map((s) => ({ value: s, label: s }))}
+                    options={STATUS_FILTERS.filter(isServerCampaignStatus).map((s) => ({ value: s, label: s }))}
                     value={statusFilter === "All" ? "" : statusFilter}
                     onChange={(val: string) =>
                         onStatusChange((val || "All") as CampaignStatus | "All")
@@ -54,7 +55,7 @@ function SearchInput({
 }) {
     return (
         <div className="flex px-4 py-3 items-center gap-3 rounded-lg border border-[#E8E8E9] bg-white min-w-65">
-            <Search size={20} className="text-[#777980] shrink-0" />
+            <Search size={20} className="text-muted shrink-0" />
             <input
                 type="text"
                 placeholder="Search campaigns..."

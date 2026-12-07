@@ -22,9 +22,27 @@ export interface HeroFormData {
 }
 
 export function useHeroData() {
-  const { data: hero, isLoading, refetch } = useGetHeroSectionQuery();
+  const {
+    data: hero,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useGetHeroSectionQuery();
   const [updateHero, { isLoading: isUpdating }] =
     useUpdateHeroSectionMutation();
+
+  // A failed read is not an empty hero: the editor shows this and Save sends nothing (A-24).
+  const loadError = useMemo(() => {
+    if (!isError) return null;
+    const detail = (error as { data?: unknown } | undefined)?.data;
+    return {
+      message:
+        typeof detail === "string" && detail.trim()
+          ? detail
+          : "The hero section could not be loaded.",
+    };
+  }, [isError, error]);
 
   const initialData = useMemo<HeroFormData>(() => {
     if (!hero?.content) {
@@ -83,6 +101,12 @@ export function useHeroData() {
   const handleSave = async (
     data: HeroFormData & { text_alignment?: HeroFormData["textAlignment"] },
   ) => {
+    if (loadError) {
+      toast.error(
+        "The hero section could not be loaded, so nothing was saved. Retry the load first.",
+      );
+      throw new Error("Hero section was not loaded");
+    }
     try {
       const stripBaseUrl = (url?: string | string[]) => {
         if (!url) return undefined;
@@ -121,11 +145,11 @@ export function useHeroData() {
         content.bannerImageUrl = stripBaseUrl(data.bannerImageUrl);
       }
 
+      // is_active is not sent: this editor has no on/off switch, so Save must not re-enable the section.
       await updateHero({
         key: "home_hero",
         data: {
           content: content,
-          is_active: true,
         },
       }).unwrap();
 
@@ -145,5 +169,6 @@ export function useHeroData() {
     handleImageUpload,
     handleSave,
     refetch,
+    loadError,
   };
 }

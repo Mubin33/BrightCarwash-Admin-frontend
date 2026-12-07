@@ -20,7 +20,7 @@ interface ScheduleModalProps {
 }
 
 const labelClass =
-	'text-[#777980] font-inter text-base font-normal leading-[130%]';
+	'text-muted font-inter text-base font-normal leading-[130%]';
 
 function getCurrentTimeValue() {
 	const now = new Date();
@@ -50,6 +50,21 @@ function formatTime(
 		'0',
 	)}:${String(minute).padStart(2, '0')}`;
 }
+
+const months = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December',
+];
 
 export function ScheduleModal({
 	isOpen,
@@ -96,22 +111,6 @@ useEffect(() => {
 
 	setError('');
 }, [isOpen]);
-
-	const months = [
-		'January',
-		'February',
-		'March',
-		'April',
-		'May',
-		'June',
-		'July',
-		'August',
-		'September',
-		'October',
-		'November',
-		'December',
-	];
-
 
 	const monthOptions = useMemo(
 		() =>
@@ -290,7 +289,7 @@ useEffect(() => {
 				Schedule Campaign
 			</span>
 
-			<span className="text-[#777980] font-inter text-sm font-normal leading-[132%]">
+			<span className="text-muted font-inter text-sm font-normal leading-[132%]">
 				Choose when this campaign should be
 				sent automatically.
 			</span>
@@ -493,7 +492,7 @@ useEffect(() => {
 				)}
 
 
-				<p className="text-[#777980] font-inter text-xs">
+				<p className="text-muted font-inter text-xs">
 					Your timezone:{' '}
 					<span className="text-[#1B1B1B] font-medium">
 						{userTimezone}
@@ -546,7 +545,7 @@ useEffect(() => {
 //     isScheduling?: boolean;
 // }
 
-// const labelClass = "text-[#777980] font-inter text-base font-normal leading-[130%]";
+// const labelClass = "text-muted font-inter text-base font-normal leading-[130%]";
 
 // function getDaysInMonth(year: number, month: number): number {
 //     return new Date(year, month + 1, 0).getDate();
@@ -653,7 +652,7 @@ useEffect(() => {
 //             <span className="text-[#1D1F2C] font-inter text-2xl font-medium leading-[100%]">
 //                 Schedule Campaign
 //             </span>
-//             <span className="text-[#777980] font-inter text-sm font-normal leading-[132%]">
+//             <span className="text-muted font-inter text-sm font-normal leading-[132%]">
 //                 Choose when this campaign should be sent automatically.
 //             </span>
 //         </div>
@@ -742,7 +741,7 @@ useEffect(() => {
 //                     <p className="text-[#FF4345] font-inter text-xs">{error}</p>
 //                 )}
 
-//                 <p className="text-[#777980] font-inter text-xs">
+//                 <p className="text-muted font-inter text-xs">
 //                     Your timezone: <span className="text-[#1B1B1B] font-medium">{userTimezone}</span>. Campaign will be sent automatically at the specified date and time.
 //                 </p>
 

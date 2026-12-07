@@ -8,10 +8,12 @@ import {
     useLaunchCampaignMutation,
     useCampaignStatusActionMutation,
 } from "@/services/campaign.api";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import type { Campaign } from "@/types/campaign";
 
 export function useCampaignActions() {
     const router = useRouter();
+    const confirm = useConfirm();
     const [deletingId, setDeletingId] = useState<string | null>(null);
     const [deleteCampaign] = useDeleteCampaignMutation();
     const [launchCampaign] = useLaunchCampaignMutation();
@@ -27,50 +29,83 @@ export function useCampaignActions() {
 
     const handleDelete = useCallback(
         async (campaign: Campaign) => {
-            if (!confirm(`Delete "${campaign.name}"?`)) return;
+            const confirmed = await confirm({
+                title: "Delete campaign",
+                message: `Are you sure you want to delete "${campaign.name}"? This cannot be undone.`,
+                confirmLabel: "Delete",
+            });
+            if (!confirmed) return;
             setDeletingId(campaign.id);
             try {
                 await deleteCampaign(campaign.id).unwrap();
-                toast.success(`"${campaign.name}" deleted`);
+                toast.success("Campaign deleted successfully");
             } catch (error) {
                 console.error("Delete error:", error);
-                toast.error("Failed to delete campaign");
+                // A 409 means Brevo refused the delete and the campaign is now DELETE_BLOCKED (N-66).
+                const data = (error as { data?: unknown })?.data;
+                const message = Array.isArray(data) ? data.join(", ") : data;
+                toast.error(typeof message === "string" && message ? message : "Failed to delete campaign");
             } finally {
                 setDeletingId(null);
             }
         },
-        [deleteCampaign]
+        [deleteCampaign, confirm]
     );
 
     const handleLaunch = useCallback(
         async (campaign: Campaign) => {
-            if (!confirm(`Launch "${campaign.name}"?`)) return;
+            const confirmed = await confirm({
+                title: "Launch campaign",
+                message: `Launch "${campaign.name}" now? It will be sent to its recipients.`,
+                confirmLabel: "Launch",
+                tone: "default",
+            });
+            if (!confirmed) return;
             try {
                 await launchCampaign(campaign.id).unwrap();
-                toast.success(`"${campaign.name}" launched`);
+                toast.success("Campaign launched successfully");
             } catch (err) {
                 const error = err as { data?: string };
                 console.error("Launch error:", error);
                 toast.error(error?.data || "Failed to launch campaign");
             }
         },
-        [launchCampaign]
+        [launchCampaign, confirm]
     );
 
     const handleStatusAction = useCallback(
-        async (campaign: Campaign, action: "SUSPEND" | "RESTART") => {
+        async (
+            campaign: Campaign,
+            action: "SUSPEND" | "RESTART",
+            newScheduledAt?: string
+        ): Promise<boolean> => {
             const label = action === "SUSPEND" ? "Suspend" : "Restart";
-            if (!confirm(`${label} "${campaign.name}"?`)) return;
+            // Restart is confirmed by picking the new date; Suspend asks first.
+            if (action === "SUSPEND") {
+                const confirmed = await confirm({
+                    title: "Suspend campaign",
+                    message: `Are you sure you want to suspend "${campaign.name}"? It will not be sent until it is restarted.`,
+                    confirmLabel: "Suspend",
+                });
+                if (!confirmed) return false;
+            }
             try {
-                await statusAction({ id: campaign.id, action }).unwrap();
-                toast.success(`"${campaign.name}" ${label.toLowerCase()}ed`);
+                await statusAction({ id: campaign.id, action, newScheduledAt }).unwrap();
+                toast.success(
+                    action === "SUSPEND"
+                        ? "Campaign suspended successfully"
+                        : "Campaign rescheduled successfully"
+                );
+                return true;
             } catch (err) {
-                const error = err as { data?: string };
+                const error = err as { data?: unknown };
                 console.error("Status action error:", error);
-                toast.error(error?.data || `Failed to ${label.toLowerCase()} campaign`);
+                const message = Array.isArray(error?.data) ? error.data.join(", ") : error?.data;
+                toast.error(typeof message === "string" && message ? message : `Failed to ${label.toLowerCase()} campaign`);
+                return false;
             }
         },
-        [statusAction]
+        [statusAction, confirm]
     );
 
     return {
@@ -80,4 +115,4 @@ export function useCampaignActions() {
         handleStatusAction,
         deletingId,
     };
-}
+}

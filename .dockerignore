@@ -1,6 +1,43 @@
-node_modules
-.next
-dist
-.git
+# Local dependencies and generated output
+**/node_modules
+**/.next
+**/dist
+**/out
+**/build
+**/coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files and repository metadata must never enter image layers.
+**/.env*
+**/.git
+.gitignore
+.github
+.vercel
+*.pem
+
+# Installs use pnpm-lock.yaml only (same as CI).
+package-lock.json
+
+# Local tooling and documentation
+.agents
+.claude
+.codex
+.aws
+.vscode
+.idea
+Dockerfile*
+.dockerignore
+docker-compose*.yml
+docker-compose*.yaml
+**/README*
+AGENTS.md
+CLAUDE.md
+docs
+markdowns
+vercel.json
 npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
 .DS_Store

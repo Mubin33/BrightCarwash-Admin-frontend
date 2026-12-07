@@ -18,14 +18,14 @@ function resolveSuperAdminRoleName(roles: TeamRole[]): string | null {
 const roleStyles: Record<string, string> = {
   Admin: "bg-[#FFE6E6] text-[#FF4345]",
   Manager: "bg-[#DCF7EA] text-[#006F1F]",
-  Staff: "bg-[#FFF7E6] text-[#FFAF00]",
-  "View Only": "bg-[#F8FAFB] text-[#777980]",
+  Staff: "bg-[#FFF7E6] text-[#8A5A00]",
+  "View Only": "bg-[#F8FAFB] text-muted",
 };
 
 const statusStyles: Record<number, string> = {
   0: "bg-[#DCF7EA] text-[#006F1F]",
   1: "bg-[#FFE6E6] text-[#FF4345]",
-  2: "bg-[#FFF7E6] text-[#FFAF00]",
+  2: "bg-[#FFF7E6] text-[#8A5A00]",
 };
 
 interface TeamsColumnsParams {
@@ -33,6 +33,7 @@ interface TeamsColumnsParams {
   onToggleBlock: (member: TeamMember) => void;
   onResendInvite: (member: TeamMember) => void;
   onRevokedInvite: (member: TeamMember) => void;
+  onReset2fa?: (member: TeamMember) => void;
   currentUserId: string;
   currentUserRole: string;
   roles: TeamRole[];
@@ -44,6 +45,7 @@ export function createTeamsColumns({
   onToggleBlock,
   onResendInvite,
   onRevokedInvite,
+  onReset2fa,
   currentUserId,
   currentUserRole: _currentUserRole,
   roles,
@@ -84,7 +86,7 @@ export function createTeamsColumns({
               ? `${row.first_name} ${row.last_name}`
               : row.name || row.username || "—"}
           </span>
-          <span className="text-[#777980] font-inter text-xs">{row.email}</span>
+          <span className="text-muted font-inter text-xs">{row.email}</span>
         </div>
       ),
     },
@@ -199,6 +201,19 @@ export function createTeamsColumns({
               row.status === 1
                 ? PERMISSIONS.member.block
                 : PERMISSIONS.member.unblock,
+          });
+
+          items.push({
+            label: "Reset 2FA",
+            onClick: () => {
+              if (onActionConfirm) {
+                onActionConfirm("reset_2fa", row);
+              } else if (onReset2fa) {
+                onReset2fa(row);
+              }
+            },
+            disabled: !blockAllowed,
+            permission: PERMISSIONS.member.two_factor_reset,
           });
         }
 

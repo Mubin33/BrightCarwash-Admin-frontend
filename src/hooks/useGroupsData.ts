@@ -273,8 +273,11 @@ export function useGroupsData() {
 
       setGroupLeadsMap((prev) => {
         const next = { ...prev };
-        if (groupId && next[groupId]) {
-          next[groupId] = next[groupId].filter((lead) => lead.id !== leadId);
+        if (groupId) {
+          // A group that is not loaded has nothing to remove: never fall back to every group.
+          if (next[groupId]) {
+            next[groupId] = next[groupId].filter((lead) => lead.id !== leadId);
+          }
         } else {
           Object.keys(next).forEach((gid) => {
             next[gid] = next[gid].filter((lead) => lead.id !== leadId);

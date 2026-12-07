@@ -3,12 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:coverage": "vitest run -c vitest.coverage.config.mts --coverage --maxWorkers=2",
+    "test:coverage:critical": "vitest run -c vitest.coverage.critical.config.mts --coverage --maxWorkers=2",
+    "test:e2e": "playwright test -c playwright.e2e.config.ts"
   },
   "overrides": {
     "@tiptap/core": "^3.32.0",
@@ -39,7 +42,7 @@
     "dompurify": "^3.4.17",
     "file-saver": "^2.0.5",
     "lucide-react": "^1.61.0",
-    "next": "^16.4.2",
+    "next": "^16.4.6",
     "react": "19.2.4",
     "react-apexcharts": "^2.1.1",
     "react-colorful": "^5.8.1",
@@ -52,6 +55,8 @@
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
+    "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
@@ -59,6 +64,7 @@
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "5.0.5",
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.2.9",
@@ -67,8 +73,9 @@
     "typescript": "^5.9.3",
     "vitest": "^5.0.5"
   },
-  "allowScripts": {
-    "unrs-resolver@1.12.2": true,
-    "unrs-resolver": true
+  "packageManager": "pnpm@11.28.8",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": "11.x"
   }
 }

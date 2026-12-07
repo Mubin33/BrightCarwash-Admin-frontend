@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { Campaign } from "@/types/ai-campaign";
 import { CalendarCheck, Trash2 } from "lucide-react";
-import Image from "next/image";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 
 interface DeleteCampaignModalProps {
   isOpen: boolean;
@@ -59,7 +59,7 @@ export function DeleteCampaignModal({
             <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
               Delete Campaign
             </span>
-            <p className="text-[#777980] font-inter text-xs">
+            <p className="text-muted font-inter text-xs">
               Confirm campaign deletion
             </p>
           </div>
@@ -76,12 +76,11 @@ export function DeleteCampaignModal({
           <div className="flex items-start gap-3">
             {campaign.image && (
               <div className="w-12 h-12 rounded-lg relative overflow-hidden bg-gray-100 shrink-0">
-                <Image
+                <ImageWithFallback
                   src={campaign.image}
                   alt={campaign.title}
-                  unoptimized
-                  fill
-                  className="object-cover"
+                  className="absolute inset-0 w-full h-full object-cover"
+                  fallback={null}
                 />
               </div>
             )}
@@ -101,14 +100,14 @@ export function DeleteCampaignModal({
                 </span>
               </div>
               {campaign.description && (
-                <p className="text-[#777980] text-[12px] line-clamp-2">
+                <p className="text-muted text-[12px] line-clamp-2">
                   {campaign.description}
                 </p>
               )}
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-[#777980] text-xs pt-2 border-t border-[#E8E8E9]">
+          <div className="flex items-center gap-1.5 text-muted text-xs pt-2 border-t border-[#E8E8E9]">
             <CalendarCheck size={14} className="text-[#98A2B3] shrink-0" />
             <span className="truncate">{dateRange}</span>
           </div>

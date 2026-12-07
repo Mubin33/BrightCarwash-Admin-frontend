@@ -80,8 +80,7 @@ export function buildCsp(options: SecurityHeadersOptions = {}): string {
   // WebSocket origins derived from API and Socket URLs
   const wsOrigins: string[] = [];
   if (socketOrigin) {
-    const ws = socketOrigin.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
-    if (!wsOrigins.includes(ws)) wsOrigins.push(ws);
+    wsOrigins.push(socketOrigin.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:'));
   }
   if (apiOrigin) {
     const ws = apiOrigin.replace(/^http:/, 'ws:').replace(/^https:/, 'wss:');
@@ -105,6 +104,8 @@ export function buildCsp(options: SecurityHeadersOptions = {}): string {
   let scriptSrc: string;
   if (nonce) {
     scriptSrc = `script-src 'self' 'nonce-${nonce}' https://editor.unlayer.com${isDev ? " 'unsafe-eval'" : ''}`;
+  } else if (!isDev) {
+    scriptSrc = "script-src 'self' https://editor.unlayer.com";
   } else {
     scriptSrc = "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://editor.unlayer.com";
   }
@@ -115,14 +116,8 @@ export function buildCsp(options: SecurityHeadersOptions = {}): string {
     "'self'",
     'data:',
     'blob:',
-    'https:',
-    'wss:',
-    'ws:',
     ...exactOrigins,
     ...wsOrigins,
-    'https://*.pixelstack.cloud',
-    'wss://*.pixelstack.cloud',
-    'https://*.amazonaws.com',
     'https://editor.unlayer.com',
   ])).join(' ');
 
@@ -132,13 +127,14 @@ export function buildCsp(options: SecurityHeadersOptions = {}): string {
 
   const connectSrc = `connect-src ${connectExactList} ${devConnect}`.trim().replace(/\s+/g, ' ');
 
-  // Img-src: exact storage, API, AI, additional image hosts, Google avatars, and Unlayer
+  // Img-src: exact storage, API, AI, additional image hosts, and Unlayer. No wildcard hosts (A-1):
+  // avatars are served from the storage origin, and nothing loads Google-hosted images. An exact
+  // extra host can still be allowed through ADDITIONAL_IMAGE_HOSTS.
   const imgExactList = Array.from(new Set([
     "'self'",
     'data:',
     'blob:',
     'https://editor.unlayer.com',
-    'https://*.googleusercontent.com',
     ...exactOrigins,
     ...additionalImgOrigins,
   ])).join(' ');

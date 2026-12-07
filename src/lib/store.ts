@@ -1,4 +1,4 @@
-import { configureStore, type Middleware } from "@reduxjs/toolkit";
+import { configureStore, type Dispatch, type Middleware } from "@reduxjs/toolkit";
 import { TypedUseSelectorHook, useDispatch, useSelector } from "react-redux";
 import { dashboardApi } from "@/services/dashboard.api";
 import { leadsApi } from "@/services/leads.api";
@@ -57,17 +57,29 @@ export const allApis = [
 
 
 // AU11 / A-14: Cross-feature cache invalidation
-// When any lead mutation succeeds, invalidate dashboard metrics, reports, and activity log caches
-export const crossFeatureCacheMiddleware: Middleware = (storeApi) => (next) => (action: any) => {
-  const result = next(action);
+/** Caches built from lead data: dashboard metrics, reports and the activity log. */
+function invalidateLeadDerivedCaches(dispatch: Dispatch): void {
+  dispatch(dashboardApi.util.invalidateTags(["DashboardMetrics"]));
+  dispatch(reportsApi.util.invalidateTags(["Reports"]));
+  dispatch(activityLogApi.util.invalidateTags(["ActivityLogs"]));
+}
 
-  if (
-    typeof action?.type === "string" &&
-    action.type.startsWith("leadsApi/executeMutation/fulfilled")
-  ) {
-    storeApi.dispatch(dashboardApi.util.invalidateTags(["DashboardMetrics"]));
-    storeApi.dispatch(reportsApi.util.invalidateTags(["Reports"]));
-    storeApi.dispatch(activityLogApi.util.invalidateTags(["ActivityLogs"]));
+/**
+ * For lead edits made outside leadsApi mutations (the lead-detail page's assign, details and stage
+ * helpers, A-32): refetch the lead lists and everything the middleware below refreshes.
+ */
+export function invalidateLeadCaches(dispatch: Dispatch): void {
+  dispatch(leadsApi.util.invalidateTags(["Leads"]));
+  invalidateLeadDerivedCaches(dispatch);
+}
+
+// When any lead mutation succeeds, invalidate dashboard metrics, reports, and activity log caches
+export const crossFeatureCacheMiddleware: Middleware = (storeApi) => (next) => (action: unknown) => {
+  const result = next(action);
+  const type = (action as { type?: unknown } | null | undefined)?.type;
+
+  if (typeof type === "string" && type.startsWith("leadsApi/executeMutation/fulfilled")) {
+    invalidateLeadDerivedCaches(storeApi.dispatch);
   }
 
   return result;

@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 import { FilterDropdown } from '@/components/ui/FilterDropdown';
 import { useCreateNewsMutation, useUpdateNewsMutation } from '@/services/news.api';
 import { useGetCategoriesQuery } from '@/services/category.api';
@@ -62,6 +63,11 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
         }
     }, [item, isOpen]);
 
+    const handleClose = useCallback(() => {
+        setIsVisible(false);
+        setTimeout(() => onClose(), 300);
+    }, [onClose]);
+
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
@@ -72,12 +78,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
             document.addEventListener('keydown', handleKeyDown);
         }
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen]);
-
-    const handleClose = () => {
-        setIsVisible(false);
-        setTimeout(() => onClose(), 300);
-    };
+    }, [isOpen, handleClose]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
@@ -198,7 +199,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
 
                     <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-4 py-4 overflow-y-auto">
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Cover Image</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Cover Image</label>
                             <div
                                 className={`relative border-2 border-dashed rounded-lg p-5 text-center cursor-pointer transition-all ${preview ? 'border-[#0098E8] bg-[#F0F8FF]' : 'border-[#DFE1E7] bg-[#F8FAFB] hover:border-[#0098E8] hover:bg-[#F0F8FF]'}`}
                                 onDrop={handleDrop}
@@ -207,7 +208,12 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
                             >
                                 {preview ? (
                                     <div className="relative">
-                                        <img src={preview} alt="Preview" className="max-h-[180px] mx-auto rounded-lg object-contain" />
+                                        <ImageWithFallback
+                                            src={preview}
+                                            alt="Preview"
+                                            className="max-h-[180px] mx-auto rounded-lg object-contain"
+                                            fallback={<p className="py-6 text-sm text-[#A5A5AB]">Preview unavailable</p>}
+                                        />
                                         <button
                                             type="button"
                                             onClick={(e) => {
@@ -223,7 +229,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center gap-2">
-                                        <Upload size={32} className="text-[#777980]" />
+                                        <Upload size={32} className="text-muted" />
                                         <p className="text-[#1B1B1B] font-inter text-base font-medium leading-4">
                                             Drag & drop or click to upload
                                         </p>
@@ -238,7 +244,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
 
                         <div className="flex gap-4">
                             <div className="flex-1 flex flex-col gap-2">
-                                <label className="text-[#777980] font-inter text-base font-normal leading-5">Post Title *</label>
+                                <label className="text-muted font-inter text-base font-normal leading-5">Post Title *</label>
                                 <input
                                     type="text"
                                     value={title}
@@ -248,7 +254,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
                                 />
                             </div>
                             <div className="flex-1 flex flex-col gap-2">
-                                <label className="text-[#777980] font-inter text-base font-normal leading-5">Category *</label>
+                                <label className="text-muted font-inter text-base font-normal leading-5">Category *</label>
                                 <FilterDropdown
                                     label="Select category"
                                     options={categoryOptions}
@@ -262,7 +268,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
 
                         {/* ✅ SUMMARY FIELD - Added here */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Summary</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Summary</label>
                             <textarea
                                 value={summary}
                                 onChange={(e) => setSummary(e.target.value)}
@@ -273,7 +279,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
                         </div>
 
                         <div className="flex flex-col gap-2 flex-1">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Content *</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Content *</label>
                             <textarea
                                 value={content}
                                 onChange={(e) => setContent(e.target.value)}
@@ -285,7 +291,7 @@ export function NewsModal({ isOpen, onClose, item, onSuccess }: NewsModalProps) 
 
                         {/* Publish / Draft Toggle */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">Status</label>
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">Status</label>
                             <div className="flex items-center gap-2">
                                 <button
                                     type="button"

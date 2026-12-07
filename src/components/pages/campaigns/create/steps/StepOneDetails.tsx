@@ -16,7 +16,7 @@ interface StepOneDetailsProps {
 }
 
 const labelClass =
-	'block text-[#777980] font-inter text-base font-normal leading-[130%] mb-1.5';
+	'block text-muted font-inter text-base font-normal leading-[130%] mb-1.5';
 const inputClass =
 	'w-full px-4 py-3 border border-[#DFE1E7] rounded-lg bg-white text-[#1B1B1B] placeholder-[#777980] font-inter text-sm outline-none focus:border-[#0098E8] focus:ring-2 focus:ring-[#0098E8]/10 transition-all';
 
@@ -60,14 +60,14 @@ export function StepOneDetails({
 							{tags.map((tag) => (
 								<span
 									key={tag}
-									className='inline-flex py-1.5 px-3 justify-center items-center gap-2 rounded bg-[#ECEFF3] text-[#777980] font-inter text-sm font-normal leading-[112%]'
+									className='inline-flex py-1.5 px-3 justify-center items-center gap-2 rounded bg-[#ECEFF3] text-muted font-inter text-sm font-normal leading-[112%]'
 								>
 									{tag}
 									<Button
 										variant='icon'
 										type='button'
 										onClick={() => removeTag(tag)}
-										className='text-[#777980] hover:text-[#FF4345] transition-colors p-0'
+										className='text-muted hover:text-[#FF4345] transition-colors p-0'
 									>
 										<X size={12} />
 									</Button>
@@ -96,8 +96,8 @@ export function StepOneDetails({
 								</Button>
 							)}
 						</div>
-						<p className="text-xs text-[#777980] mt-1 hidden md:block">
-							Type a tag and press <kbd className="px-1 py-0.5 bg-[#F1F1F1] rounded text-[#777980] text-xs">Enter</kbd> to add it.
+						<p className="text-xs text-muted mt-1 hidden md:block">
+							Type a tag and press <kbd className="px-1 py-0.5 bg-[#F1F1F1] rounded text-muted text-xs">Enter</kbd> to add it.
 						</p>
 					</div>
 				</div>

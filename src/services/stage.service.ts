@@ -27,7 +27,11 @@ export async function deleteStage(id: string): Promise<void> {
 	const res = await apiFetch(`/admin/stage/${id}`, {
 		method: 'DELETE',
 	});
-	if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+	if (!res.ok) {
+		const json = (await res.json().catch(() => null)) as { message?: string | string[] } | null;
+		const message = Array.isArray(json?.message) ? json?.message.join(', ') : json?.message;
+		throw new Error(message || `Request failed: ${res.status}`);
+	}
 }
 
 export async function createStage(data: CreateStageRequest): Promise<Stage> {

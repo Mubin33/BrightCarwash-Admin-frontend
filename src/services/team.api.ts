@@ -1,3 +1,4 @@
+import { apiErrorText } from "@/lib/api-error";
 import { apiFetch } from "@/lib/api-fetch";
 import { APP_CONFIG } from "@/configs/app.config";
 import axiosInstance from "@/lib/axios-instance";
@@ -60,6 +61,31 @@ function mapPermissions(data: PermissionsMap): Permission[] {
   return result;
 }
 
+/**
+ * Message for a failed "Reset authenticator" call (contract: backend
+ * docs/api-changes/issue-97-totp-authenticator-mfa.md, admin reset).
+ */
+export function reset2faErrorMessage(err: unknown): string {
+  const e = err as { status?: number; data?: unknown; code?: string; message?: string };
+  const serverMessage = typeof e?.data === "string" ? e.data : undefined;
+  if (e?.code === "MFA_CODE_REQUIRED") {
+    return "Enter your authenticator code or a recovery code.";
+  }
+  if (e?.code === "MFA_CODE_INVALID") {
+    return "Invalid code. Check your authenticator app and try again.";
+  }
+  if (e?.status === 423 || e?.code === "MFA_ACCOUNT_HARD_LOCKED") {
+    return "Your account is locked. Contact an administrator to reset your authenticator.";
+  }
+  if (e?.status === 403) {
+    return serverMessage || "You cannot reset this member's authenticator.";
+  }
+  if (e?.status === 429) {
+    return "Too many attempts. Please wait and try again.";
+  }
+  return serverMessage || e?.message || "Failed to reset 2FA state";
+}
+
 export const teamApi = createApi({
   reducerPath: "teamApi",
   baseQuery: async () => ({ data: null }),
@@ -76,7 +102,9 @@ export const teamApi = createApi({
             const { mockTeamMembers } = await import("@/mocks/team.mock");
             return {
               data: {
-                members: mockTeamMembers,
+                // Copy each member: RTK Query freezes returned data, and the mock-mode
+                // mutations below must still be able to edit the module-level array.
+                members: mockTeamMembers.map((m) => ({ ...m })),
                 meta: {
                   totalItems: 0,
                   itemCount: 0,
@@ -417,9 +445,59 @@ export const teamApi = createApi({
             error: {
               status: 500,
               data:
-                error instanceof Error
+                apiErrorText(error, "Failed to revoke invitation"),
+            },
+          };
+        }
+      },
+      invalidatesTags: ["TeamMembers"],
+    }),
+
+    /**
+     * Backend #118: the caller proves presence with their own current authenticator or recovery
+     * code (`mfa_code`). Errors keep the backend `code` (MFA_CODE_REQUIRED, MFA_CODE_INVALID,
+     * MFA_ACCOUNT_HARD_LOCKED) so the dialog can react without signing the admin out.
+     */
+    resetMember2fa: builder.mutation<
+      { success: boolean; message: string },
+      { id: string; mfaCode: string }
+    >({
+      queryFn: async ({ id, mfaCode }) => {
+        try {
+          if (process.env.NODE_ENV !== "production" && APP_CONFIG.MOCK_MODE) {
+            await delay(APP_CONFIG.MOCK_DELAY_MS);
+            return {
+              data: {
+                success: true,
+                message: "Two-factor state has been reset.",
+              },
+            };
+          }
+          const res = await axiosInstance.post<{
+            success: boolean;
+            message: string;
+          }>(`/admin/members/${encodeURIComponent(id)}/2fa/reset`, {
+            mfa_code: mfaCode.trim(),
+          });
+          return { data: res.data };
+        } catch (error: unknown) {
+          const axiosErr = error as {
+            response?: {
+              status?: number;
+              data?: { message?: string | string[]; code?: string };
+            };
+            message?: string;
+          };
+          const rawMessage = axiosErr.response?.data?.message;
+          return {
+            error: {
+              status: axiosErr.response?.status || 500,
+              data:
+                (Array.isArray(rawMessage) ? rawMessage.join(", ") : rawMessage) ||
+                (error instanceof Error
                   ? error.message
-                  : "Failed to revoke invitation",
+                  : "Failed to reset 2FA"),
+              code: axiosErr.response?.data?.code,
             },
           };
         }
@@ -442,4 +520,5 @@ export const {
   useDeleteRoleMutation,
   useResendInviteMutation,
   useRevokedInviteMutation,
-} = teamApi;
+  useResetMember2faMutation,
+} = teamApi;

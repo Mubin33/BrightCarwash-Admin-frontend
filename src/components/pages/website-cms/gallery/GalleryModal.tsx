@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 import { useCreateGalleryMutation, useUpdateGalleryMutation } from '@/services/gallery.api';
 import type { GalleryItem } from '@/types/gallery';
 import { toast } from 'react-toastify';
@@ -58,6 +59,13 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
         }
     }, [item, isOpen]);
 
+    const handleClose = useCallback(() => {
+        setIsVisible(false);
+        setTimeout(() => {
+            onClose();
+        }, 300);
+    }, [onClose]);
+
     // Handle click outside to close
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -70,14 +78,7 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
             document.addEventListener('mousedown', handleClickOutside);
         }
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen]);
-
-    const handleClose = () => {
-        setIsVisible(false);
-        setTimeout(() => {
-            onClose();
-        }, 300);
-    };
+    }, [isOpen, handleClose]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
@@ -194,7 +195,7 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
                     <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-4 py-4">
                         {/* Name */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">
                                 Name
                             </label>
                             <input
@@ -209,7 +210,7 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
 
                         {/* File Upload */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">
                                 Image
                             </label>
                             <div
@@ -225,10 +226,11 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
                             >
                                 {preview ? (
                                     <div className="relative">
-                                        <img
+                                        <ImageWithFallback
                                              src={preview}
                                              alt="Preview"
                                              className="max-h-[200px] mx-auto rounded-lg object-contain"
+                                             fallback={<p className="py-6 text-sm text-[#A5A5AB]">Preview unavailable</p>}
                                         />
                                         {canSubmit && (
                                             <button
@@ -247,7 +249,7 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
                                     </div>
                                 ) : (
                                     <div className="flex flex-col items-center gap-2">
-                                        <Upload size={32} className="text-[#777980]" />
+                                        <Upload size={32} className="text-muted" />
                                         <p className="text-[#1B1B1B] font-inter text-sm font-medium">
                                             Drop your image here, or <span className="text-[#0098E8]">browse</span>
                                         </p>
@@ -268,7 +270,7 @@ export function GalleryModal({ isOpen, onClose, item, onSuccess }: GalleryModalP
 
                         {/* Status */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">
                                 Status
                             </label>
                             <div className="flex items-center gap-2">

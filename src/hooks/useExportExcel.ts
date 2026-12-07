@@ -5,7 +5,7 @@ import { apiFetch } from '@/lib/api-fetch';
 import { useCallback } from 'react';
 import { exportToExcel } from '@/lib/excel-export';
 import { toast } from 'react-toastify';
-import { formatCurrency } from '@/lib/payment-utils';
+import { formatRowsForExport } from '@/lib/payment-utils';
 import { APP_CONFIG } from '@/configs/app.config';
 
 interface UseExportExcelProps<T> {
@@ -27,36 +27,45 @@ export function useExportExcel<T>({
 }: UseExportExcelProps<T>) {
 	const handleExport = useCallback(
 		async (selectedIds?: Set<string>) => {
-			if (endpoint) {
+			const hasSelection = !!selectedIds && selectedIds.size > 0;
+
+			// The server export filters by the page's params and takes no row IDs, so a selection
+			// is exported below from the selected rows themselves (A-28).
+			if (endpoint && !hasSelection) {
+				const query = new URLSearchParams();
+				Object.entries(params ?? {}).forEach(([key, value]) => {
+					if (value) query.set(key, value);
+				});
+				const url = `${APP_CONFIG.API_BASE_URL}${endpoint}?${query.toString()}`;
+
+				// A failed server export throws for the caller to show. It never falls back to the
+				// rows on screen, which are only the current page (A-28).
+				let response: Response;
 				try {
-					const query = new URLSearchParams();
-					Object.entries(params ?? {}).forEach(([key, value]) => {
-						if (value) query.set(key, value);
-					});
-					const url = `${APP_CONFIG.API_BASE_URL}${endpoint}?${query.toString()}`;
-					const response = await apiFetch(url);
-					if (response.ok) {
-						const blob = await response.blob();
-						const contentDisposition = response.headers.get('Content-Disposition');
-						const match = contentDisposition?.match(/filename="?([^";]+)"?/i);
-						const downloadUrl = window.URL.createObjectURL(blob);
-						const link = document.createElement('a');
-						link.href = downloadUrl;
-						link.download = match?.[1] || `${filename}.xlsx`;
-						document.body.appendChild(link);
-						link.click();
-						link.remove();
-						window.URL.revokeObjectURL(downloadUrl);
-						return;
-					}
-					console.warn(`Server export returned status ${response.status}, falling back to client-side data export.`);
-				} catch (serverError) {
-					console.warn('Server export failed, falling back to client-side data export:', serverError);
+					response = await apiFetch(url);
+				} catch {
+					throw new Error('Excel export failed: the server could not be reached. No file was created.');
 				}
+				if (!response.ok) {
+					throw new Error(`Excel export failed (server status ${response.status}). No file was created.`);
+				}
+
+				const blob = await response.blob();
+				const contentDisposition = response.headers.get('Content-Disposition');
+				const match = contentDisposition?.match(/filename="?([^";]+)"?/i);
+				const downloadUrl = window.URL.createObjectURL(blob);
+				const link = document.createElement('a');
+				link.href = downloadUrl;
+				link.download = match?.[1] || `${filename}.xlsx`;
+				document.body.appendChild(link);
+				link.click();
+				link.remove();
+				window.URL.revokeObjectURL(downloadUrl);
+				return;
 			}
 
 			const dataToExport =
-				selectedIds && selectedIds.size > 0
+				hasSelection
 					? data.filter((item) =>
 						selectedIds.has((item as Record<string, unknown>).id as string),
 					)
@@ -67,19 +76,10 @@ export function useExportExcel<T>({
 				return;
 			}
 
-			const formattedData = dataToExport.map((item) => {
-				const record = item as Record<string, unknown>;
-				if ('amount' in record && 'currency' in record) {
-					return {
-						...record,
-						amount: formatCurrency(record.amount as number, record.currency as string),
-					};
-				}
-				return record;
-			});
+			const formattedData = formatRowsForExport(dataToExport as Record<string, unknown>[]);
 
 			exportToExcel(
-				formattedData as Record<string, unknown>[],
+				formattedData,
 				columns,
 				filename,
 				format,

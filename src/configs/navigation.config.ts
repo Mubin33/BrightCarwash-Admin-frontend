@@ -58,6 +58,8 @@ export const NAVIGATION_CONFIG: NavSection[] = [
             label: "Queries",
             icon: "staffs",
             href: "/marketing/queries",
+            // GET /admin/quotes requires quote:read (A-30).
+            permission: PERMISSIONS.quote.read,
           },
         ],
       },
@@ -135,40 +137,29 @@ export const NAVIGATION_CONFIG: NavSection[] = [
         label: "AI Chatbox",
         icon: "bot",
         href: "",
-        permission: [
-          PERMISSIONS.chatbot_dashboard.view,
-          "chatbot-dashboard:*",
-        ],
+        // No permission of its own: the group shows when one of its pages does. Each page needs
+        // the chatbot service permission of the endpoints it loads (A-31).
         subItems: [
           {
             id: "ai-chatbox-all-chats",
             label: "All Chats",
             icon: "bot",
             href: "/ai-chatbox",
-            permission: [
-              PERMISSIONS.chatbot_dashboard.view,
-              "chatbot-dashboard:*",
-            ],
+            permission: PERMISSIONS.chatbot_session.read,
           },
           {
             id: "ai-chatbox-knowledge",
             label: "Knowledge",
             icon: "website-cms",
             href: "/ai-chatbox/knowledge",
-            permission: [
-              PERMISSIONS.chatbot_dashboard.view,
-              "chatbot-dashboard:*",
-            ],
+            permission: PERMISSIONS.knowledge_base.read,
           },
           {
             id: "ai-chatbox-campaigns",
             label: "Campaigns",
             icon: "campaigns",
             href: "/ai-chatbox/campaigns",
-            permission: [
-              PERMISSIONS.chatbot_campaign.read,
-              "chatbot_campaign:*",
-            ],
+            permission: PERMISSIONS.chatbot_campaign.read,
           },
         ],
       },

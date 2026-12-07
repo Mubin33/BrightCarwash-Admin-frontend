@@ -13,6 +13,13 @@
 	--font-mono: var(--font-geist-mono);
 }
 
+/* Contrast-safe text tokens (WCAG AA 4.5:1). muted replaces the old #777980 on light
+   surfaces (#fff to #e8e8e9); muted-on-dark is for the navy sidebar and auth panels. */
+@theme {
+	--color-muted: #5e6068;
+	--color-muted-on-dark: #90929a;
+}
+
 button {
 	cursor: pointer;
 }
@@ -349,6 +356,25 @@ body {
 .adm-dropdown-scrollable {
 	overflow-y: auto;
 	overflow-x: hidden;
+	scrollbar-width: thin;
+	scrollbar-color: #DFE1E7 transparent;
+}
+
+.adm-dropdown-scrollable::-webkit-scrollbar {
+	width: 5px;
+}
+
+.adm-dropdown-scrollable::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+.adm-dropdown-scrollable::-webkit-scrollbar-thumb {
+	background: #DFE1E7;
+	border-radius: 4px;
+}
+
+.adm-dropdown-scrollable::-webkit-scrollbar-thumb:hover {
+	background: #B0B3BC;
 }
 
 @media (min-width: 320px) {
@@ -426,4 +452,4 @@ body {
 
 .adm-slide-in-right {
 	animation: adm-slide-in-right 0.3s ease-out forwards;
-}
+}

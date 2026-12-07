@@ -88,14 +88,14 @@ export function TeamsRolesSection({
         <table className="w-full border-collapse">
           <thead>
             <tr className="bg-[#F1F1F1] sticky top-0 z-10">
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider">
                 Role Name
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider">
                 Members
               </th>
               {showActionColumn && (
-                <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider w-24">
+                <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider w-24">
                   Action
                 </th>
               )}
@@ -106,7 +106,7 @@ export function TeamsRolesSection({
               <tr>
                 <td
                   colSpan={showActionColumn ? 3 : 2}
-                  className="py-10 text-center text-[#777980] text-sm"
+                  className="py-10 text-center text-muted text-sm"
                 >
                   No roles found.
                 </td>
@@ -136,8 +136,8 @@ export function TeamsRolesSection({
                     </td>
                     <td className="py-2.5 px-4">
                       <div className="flex items-center gap-2">
-                        <Users size={14} className="text-[#777980]" />
-                        <span className="text-[#777980] font-inter text-sm">
+                        <Users size={14} className="text-muted" />
+                        <span className="text-muted font-inter text-sm">
                           {count} {count === 1 ? "member" : "members"}
                         </span>
                       </div>
@@ -160,7 +160,7 @@ export function TeamsRolesSection({
                               className={`flex p-1.5 items-center rounded transition-colors ${
                                 !canEditPermissions
                                   ? "text-[#A5A5AB] opacity-40 !cursor-not-allowed hover:bg-transparent hover:text-[#A5A5AB]"
-                                  : "text-[#777980] hover:text-[#1B1B1B] hover:bg-gray-100 cursor-pointer"
+                                  : "text-muted hover:text-[#1B1B1B] hover:bg-gray-100 cursor-pointer"
                               }`}
                               title={
                                 canEditPermissions
@@ -174,7 +174,7 @@ export function TeamsRolesSection({
                               variant="icon"
                               permission={PERMISSIONS.role.delete}
                               onClick={() => onDeleteRole(role)}
-                              className="flex p-1.5 items-center rounded text-[#777980] hover:text-[#FF4345] hover:bg-[#FFE6E6] transition-colors"
+                              className="flex p-1.5 items-center rounded text-muted hover:text-[#FF4345] hover:bg-[#FFE6E6] transition-colors"
                               title="Delete Role"
                             >
                               <Icon name="delete" width={15} height={15} />

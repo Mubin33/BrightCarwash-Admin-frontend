@@ -1,15 +1,18 @@
 import { formatCurrency } from '@/lib/payment-utils';
 import type { Column } from '@/components/ui/DataTable';
 import type { PaymentTransaction } from '@/types/payment';
+import { BUSINESS_TIMEZONE } from '@/lib/date-utils';
 
 const statusStyles: Record<string, string> = {
 	PAID: 'text-[#006F1F] border-[#E8E8E9] bg-white',
-	FAILED: 'text-[#FF4345] border-[#E8E8E9] bg-white',
+	FAILED: 'text-[#C62828] border-[#E8E8E9] bg-white',
 };
 
-function getInitials(name: string): string {
-	return name
+// customer_name can be null from the API (e.g. a guest or deleted customer): never crash the table on it.
+function getInitials(name: string | null | undefined): string {
+	return (name ?? '')
 		.split(' ')
+		.filter(Boolean)
 		.map((n) => n[0])
 		.join('')
 		.toUpperCase()
@@ -22,11 +25,11 @@ export const paymentsColumns: Column<PaymentTransaction>[] = [
 		header: 'Customer Name',
 		render: (row) => (
 			<div className="flex items-center gap-2">
-				<div className="w-6 h-6 rounded-full bg-[#E8E8E9] flex items-center justify-center text-[10px] font-medium text-[#777980]">
+				<div className="w-6 h-6 rounded-full bg-[#E8E8E9] flex items-center justify-center text-[10px] font-medium text-muted">
 					{getInitials(row.customerName)}
 				</div>
 				<span className="text-[#1B1B1B] font-inter text-sm truncate max-w-30">
-					{row.customerName}
+					{row.customerName || 'Unknown customer'}
 				</span>
 			</div>
 		),
@@ -63,7 +66,7 @@ export const paymentsColumns: Column<PaymentTransaction>[] = [
 		header: 'Status',
 		render: (row) => (
 			<span
-				className={`inline-flex py-1.5 px-2 justify-center items-center gap-1 rounded border text-sm capitalize ${statusStyles[row.status] || 'text-[#777980] border-[#E8E8E9] bg-white'
+				className={`inline-flex py-1.5 px-2 justify-center items-center gap-1 rounded border text-sm capitalize ${statusStyles[row.status] || 'text-muted border-[#E8E8E9] bg-white'
 					}`}
 			>
 				{row.status}
@@ -79,6 +82,8 @@ export const paymentsColumns: Column<PaymentTransaction>[] = [
 					month: 'short',
 					day: 'numeric',
 					year: 'numeric',
+					// Business time zone (Central), so every viewer sees the same calendar date.
+					timeZone: BUSINESS_TIMEZONE,
 				})}
 			</span>
 		),

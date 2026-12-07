@@ -3,7 +3,7 @@ import type { Stage } from "@/types/stage";
 
 export function mapStagesToOptions(stages: Stage[]): StageOption[] {
     const nameToValue: Record<string, string> = {
-        "new lead": "new",
+        new_lead: "new",
         contracted: "contracted",
         converted: "converted",
         lost: "lost",

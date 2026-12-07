@@ -21,7 +21,12 @@ export function LimitSelector({ limit, onLimitChange, options }: LimitSelectorPr
             label="Show"
             options={options || DEFAULT_LIMIT_OPTIONS}
             value={String(limit)}
-            onChange={(val: string) => onLimitChange(Number(val))}
+            onChange={(val: string) => {
+                // FilterDropdown's "Show" entry clears the value (''), which is not a page size:
+                // keep the current limit instead of emitting 0.
+                const next = Number(val);
+                if (Number.isInteger(next) && next > 0) onLimitChange(next);
+            }}
             dropdownOffsetX={-80}
         />
     );

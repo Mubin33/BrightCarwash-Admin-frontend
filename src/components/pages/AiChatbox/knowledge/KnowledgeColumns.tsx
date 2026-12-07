@@ -2,6 +2,7 @@
 
 import { Icon } from '@/components/ui/Icon';
 import { KnowledgeActionDropdown } from './KnowledgeActionDropdown';
+import { isFailedKnowledgeFile } from '@/services/knowledge.api';
 import type { KnowledgeFile } from '@/types/knowledge';
 
 const getFileExtension = (fileName: string) => {
@@ -27,7 +28,8 @@ export const getKnowledgeColumns = (
     onView: (id: number) => void,
     onDelete: (file: KnowledgeFile) => void,
     onExport: (id: number) => void,
-    isDeleting: boolean
+    isDeleting: boolean,
+    onRetry?: (file: KnowledgeFile) => void
 ) => [
         {
             key: 'title',
@@ -64,19 +66,33 @@ export const getKnowledgeColumns = (
             header: 'Chunks',
             render: (row: KnowledgeFile) => (
                 <span className="text-gray-900 text-sm font-normal font-['Inter'] leading-5 line-clamp-1">
-                    {row.chunk_count || 0} chunks
+                    {isFailedKnowledgeFile(row) ? 'Not added' : `${row.chunk_count || 0} chunks`}
                 </span>
             ),
         },
         {
             key: 'status',
             header: 'Status',
-            render: (row: KnowledgeFile) => (
-                <span className={`text-sm font-normal font-['Inter'] leading-5 ${row.is_processed ? 'text-green-600' : 'text-yellow-600'
-                    }`}>
-                    {row.is_processed ? '✓ Processed' : row.processing_error ? '⚠ Failed' : '⏳ Processing...'}
-                </span>
-            ),
+            render: (row: KnowledgeFile) => {
+                if (isFailedKnowledgeFile(row)) {
+                    // A failed upload is not part of the knowledge base: say so and why.
+                    return (
+                        <span
+                            className="flex flex-col text-sm font-normal font-['Inter'] leading-5 text-red-600"
+                            title={row.processing_error ?? undefined}
+                        >
+                            <span>⚠ Upload failed</span>
+                            <span className="text-xs text-zinc-500 line-clamp-1">{row.processing_error}</span>
+                        </span>
+                    );
+                }
+                return (
+                    <span className={`text-sm font-normal font-['Inter'] leading-5 ${row.is_processed ? 'text-green-600' : 'text-yellow-600'
+                        }`}>
+                        {row.is_processed ? '✓ Processed' : '⏳ Processing...'}
+                    </span>
+                );
+            },
         },
         {
             key: 'actions',
@@ -86,6 +102,8 @@ export const getKnowledgeColumns = (
                     onView={() => onView(row.id)}
                     onDelete={() => onDelete(row)}
                     onExport={() => onExport(row.id)}
+                    onRetry={isFailedKnowledgeFile(row) && onRetry ? () => onRetry(row) : undefined}
+                    isFailed={isFailedKnowledgeFile(row)}
                     isDeleting={isDeleting}
                 />
             ),

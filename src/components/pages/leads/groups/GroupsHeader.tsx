@@ -24,7 +24,7 @@ export function GroupsHeader({
     return (
         <div className="flex items-center gap-3 flex-wrap w-full">
             <div className="flex px-4 py-3 items-center gap-3 rounded-lg border border-[#E8E8E9] bg-white max-w-[400px] flex-1 min-w-[200px]">
-                <Search size={20} className="text-[#777980] shrink-0" />
+                <Search size={20} className="text-muted shrink-0" />
                 <input
                     type="text"
                     placeholder="Search groups..."

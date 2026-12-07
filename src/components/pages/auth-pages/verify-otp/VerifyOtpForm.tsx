@@ -5,6 +5,11 @@ import { useRouter } from 'next/navigation';
 import { verifyOtp } from '@/services/auth.service';
 import { Button } from '@/components/ui/Button';
 import { toast } from 'react-toastify';
+import {
+	ENROLLMENT_REQUIRED_MESSAGE,
+	clearResetSession,
+	isEnrollmentRequiredError,
+} from '@/lib/reset-session';
 
 export function VerifyOtpForm() {
 	const router = useRouter();
@@ -16,9 +21,11 @@ export function VerifyOtpForm() {
 	});
 	const [otp, setOtp] = useState('');
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
 
 	async function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
+		if (blockedMessage) return;
 		if (!email) {
 			toast.error('Email not found. Please try again.');
 			router.push('/forgot-password');
@@ -26,11 +33,22 @@ export function VerifyOtpForm() {
 		}
 		setIsSubmitting(true);
 		try {
-			await verifyOtp({ email, otp });
+			const res = await verifyOtp({ email, otp });
 			toast.success('OTP verified');
 			sessionStorage.setItem('verifiedOtp', otp);
+			if (res?.mfa_required) {
+				sessionStorage.setItem('resetMfaRequired', 'true');
+			} else {
+				sessionStorage.removeItem('resetMfaRequired');
+			}
 			router.push('/reset-password');
 		} catch (err) {
+			if (isEnrollmentRequiredError(err)) {
+				// Staff account without an authenticator: it cannot reset by email (backend #113)
+				clearResetSession();
+				setBlockedMessage(ENROLLMENT_REQUIRED_MESSAGE);
+				return;
+			}
       const error = err as { response?: { data?: { message?: string } }; message?: string };
 			const message = error?.response?.data?.message || error?.message || 'Invalid OTP';
 			toast.error(message);
@@ -41,6 +59,15 @@ export function VerifyOtpForm() {
 
 	return (
 		<form onSubmit={handleSubmit} className='flex flex-col gap-6 w-full'>
+			{blockedMessage && (
+				<div
+					role='alert'
+					className='w-full p-3 bg-[#FF4345]/20 border border-[#FF4345] rounded-lg text-[#FF4345] font-inter text-sm text-center'
+				>
+					{blockedMessage}
+				</div>
+			)}
+
 			<div>
 				<label
 					htmlFor='otp'
@@ -66,7 +93,7 @@ export function VerifyOtpForm() {
 				type='submit'
 				isLoading={isSubmitting}
 				loadingText='Verifying...'
-				disabled={otp.length !== 6}
+				disabled={otp.length !== 6 || blockedMessage !== null}
 				className='w-full py-4 px-5 justify-center items-center gap-2 rounded-xl bg-[#0098E8] text-white font-inter text-base font-medium hover:bg-[#0088D8] transition-all disabled:opacity-50'
 			>
 				Verify OTP

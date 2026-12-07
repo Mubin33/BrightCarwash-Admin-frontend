@@ -24,6 +24,7 @@ interface StepTwoCardsProps {
 	subject?: string;
 	previewText?: string;
 	onSubjectSave?: (subject: string, preview: string) => void;
+	locked?: boolean;
 }
 
 const cardConfig = [
@@ -61,6 +62,7 @@ export function StepTwoCards({
 	subject = '',
 	previewText = '',
 	onSubjectSave,
+	locked = false,
 }: StepTwoCardsProps) {
 	const modals = useStepTwoModals();
 
@@ -98,7 +100,7 @@ export function StepTwoCards({
 
 	return (
 		<>
-			<div className='flex gap-4 self-stretch'>
+			<div className='flex flex-col gap-4 self-stretch md:flex-row'>
 				{cardConfig.map((card) => {
 					const desc = getDescription(card.key);
 					const isFilled = filled[card.key];
@@ -119,14 +121,15 @@ export function StepTwoCards({
 								<span className='text-[#1D1F2C] font-inter text-lg font-medium leading-[100%]'>
 									{card.title}
 								</span>
-								<span className='text-[#777980] font-inter text-sm font-normal leading-[132%]'>
+								<span className='text-muted font-inter text-sm font-normal leading-[132%]'>
 									{desc}
 								</span>
 							</div>
 							<Button
 								variant='outline'
+								disabled={locked}
 								onClick={() => handleCardClick(card.key)}
-								className={`flex py-2.5 px-4 justify-center items-center gap-2 rounded border text-sm w-full! ${isFilled
+								className={`mt-auto flex py-2.5 px-4 justify-center items-center gap-2 rounded border text-sm w-full! ${isFilled
 									? 'border-[#006F1F] text-[#006F1F] bg-[#DCF7EA]'
 									: 'border-[#DFE1E7] text-[#1B1B1B]'
 									}`}

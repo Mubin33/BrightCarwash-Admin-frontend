@@ -9,6 +9,7 @@ interface LeadsFiltersProps {
   searchQuery: string;
   onSearchChange: (val: string) => void;
   onSearchSubmit: () => void;
+  onClearAll?: () => void;
   sourceFilter: string;
   onSourceChange: (val: string) => void;
   priorityFilter: string;
@@ -24,6 +25,7 @@ export function LeadsFilters({
   searchQuery,
   onSearchChange,
   onSearchSubmit,
+  onClearAll,
   sourceFilter,
   onSourceChange,
   priorityFilter,
@@ -43,6 +45,22 @@ export function LeadsFilters({
     }
   };
 
+  const handleInputChange = (value: string) => {
+    setInputValue(value);
+    // Emptying the box clears the search straight away, no need to press the search icon
+    if (value === "") {
+      onSearchChange("");
+      onSearchSubmit();
+    }
+  };
+
+  const hasActiveFilters = Boolean(inputValue || searchQuery || sourceFilter || priorityFilter);
+
+  const handleClearAll = () => {
+    setInputValue("");
+    onClearAll?.();
+  };
+
   const handleSearchClick = () => {
     onSearchChange(inputValue);
     onSearchSubmit();
@@ -56,13 +74,14 @@ export function LeadsFilters({
             type="text"
             placeholder="Search leads..."
             value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
+            onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleKeyDown}
             className="w-full pl-4 pr-12 py-3 border border-[#E8E8E9] rounded-lg bg-white text-sm text-[#1B1B1B] placeholder-[#777980] font-inter outline-none focus:border-[#0098E8]"
           />
           <button
             type="button"
             onClick={handleSearchClick}
+            aria-label="Search"
             className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] text-white hover:bg-[#0088D8] transition-colors"
           >
             <Search size={16} />
@@ -84,6 +103,16 @@ export function LeadsFilters({
           value={priorityFilter}
           onChange={onPriorityChange}
         />
+
+        {onClearAll && hasActiveFilters && (
+          <button
+            type="button"
+            onClick={handleClearAll}
+            className="px-3 py-3 rounded-lg border border-[#E8E8E9] bg-white text-sm text-[#1B1B1B] font-inter hover:bg-[#F8FAFB] transition-colors"
+          >
+            Clear filters
+          </button>
+        )}
       </div>
 
       <LimitSelector

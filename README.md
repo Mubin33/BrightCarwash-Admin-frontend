@@ -99,10 +99,14 @@ cp .env.example .env.local
 |---|---|---|
 | `NEXT_PUBLIC_MOCK_MODE` | Enable/disable offline mock data (`true` or `false`) | `false` |
 | `NEXT_PUBLIC_API_BASE_URL` | Base URL for REST API endpoints | `https://api.example.com/api` |
-| `NEXT_PUBLIC_STORAGE_URL` | AWS S3 / Object storage bucket for uploads & assets | `https://s3.amazonaws.com/...` |
+| `NEXT_PUBLIC_STORAGE_URL` | AWS S3 / Object storage bucket for uploads & assets. **Must be the origin that serves the uploaded images** (for staging `https://s3.us-east-1.amazonaws.com/bright-side-car-wash`): the Content-Security-Policy `img-src` is built from it, so a wrong value makes the browser block every uploaded image. It is a build-time variable: redeploy after changing it. Images from any other host need `ADDITIONAL_IMAGE_HOSTS` | `https://s3.amazonaws.com/...` |
+| `ADDITIONAL_IMAGE_HOSTS` | Optional, server-only. Comma-separated extra image hosts to allow in `img-src` (exact hosts, no wildcards) | `images.example.com` |
 | `NEXT_PUBLIC_AI_BASE_URL` | AI Assistant and knowledge base service URL | `https://ai.example.com/api/v1` |
 | `NEXT_PUBLIC_SOCKET_URL` | WebSocket server URL for real-time notifications | `wss://socket.example.com` |
 | `ALLOWED_DEV_ORIGINS` | Optional comma-separated origins for dev tunnels (LAN) | `192.168.1.100,tunnel.domain.com` |
+| `API_BASE_URL` | Server-only. Backend URL the sign-in BFF (`/api/auth/*`) calls; defaults to `NEXT_PUBLIC_API_BASE_URL` | `https://api.example.com/api` |
+| `BFF_SHARED_SECRET` | Server-only, **required in production** (never `NEXT_PUBLIC_`). Signs the browser IP and User-Agent sent to the backend; the same value must be in the backend's `nest.env`. Generate with `openssl rand -base64 48`. Without it, production sign-in answers 500 | (secret) |
+| `BFF_ALLOWED_ORIGINS` | Server-only, optional. Comma-separated origins allowed to call the sign-in routes (`/api/auth/*`). When unset, the request's own host is the only allowed origin, which suits local development | `https://admin.example.com` |
 
 ---
 
@@ -111,18 +115,18 @@ cp .env.example .env.local
 ### Prerequisites
 
 - **Node.js**: `v20.x` or `v22.x` / `v24.x`
-- **Package Manager**: `npm` (v10+)
+- **Package Manager**: `pnpm` (v11.x, enforced via `"packageManager": "pnpm@11.x"`)
 
 ### Installation
 
 ```bash
-npm install
+pnpm install
 ```
 
 ### Running Locally
 
 ```bash
-npm run dev
+pnpm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
@@ -133,11 +137,18 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Starts the Next.js development server with hot reloading |
-| `npm run build` | Builds the optimized production application |
-| `npm run start` | Runs the compiled production server |
-| `npm run lint` | Runs ESLint across all TypeScript and React files |
+| `pnpm run dev` | Starts the Next.js development server with hot reloading |
+| `pnpm run build` | Builds the optimized production application |
+| `pnpm run start` | Runs the compiled production server |
+| `pnpm run lint` | Runs ESLint across all TypeScript and React files |
+| `pnpm test` | Runs the Vitest test suite |
 | `npx tsc --noEmit` | Performs TypeScript compiler type checking |
+
+---
+
+## 📋 Dependencies & Licensing Policy (E8)
+
+All dependency resolutions are canonically locked using `pnpm-lock.yaml`. Non-registry tarballs and vendor licenses (e.g., `xlsx` from `cdn.sheetjs.com` under Apache-2.0) are fully documented in [DEPENDENCIES.md](./DEPENDENCIES.md).
 
 ---
 

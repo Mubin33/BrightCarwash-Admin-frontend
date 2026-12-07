@@ -20,7 +20,7 @@ export function NewsHeader({ onCategoryClick, onAddClick }: NewsHeaderProps) {
                     variant="outline"
                     onClick={onCategoryClick}
                     permission={PERMISSIONS.news_category.create}
-                    className="py-2.5 px-4 text-[#777980]"
+                    className="py-2.5 px-4 text-muted"
                 >
                     Manage Categories
                 </Button>

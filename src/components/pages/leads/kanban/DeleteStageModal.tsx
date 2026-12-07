@@ -52,7 +52,7 @@ export function DeleteStageModal({
         <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
           Cannot Delete Stage
         </span>
-        <p className="text-[#777980] font-inter text-xs">
+        <p className="text-muted font-inter text-xs">
           Stage contains active leads
         </p>
       </div>
@@ -66,7 +66,7 @@ export function DeleteStageModal({
         <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
           Delete Stage
         </span>
-        <p className="text-[#777980] font-inter text-xs">
+        <p className="text-muted font-inter text-xs">
           Confirm stage deletion
         </p>
       </div>

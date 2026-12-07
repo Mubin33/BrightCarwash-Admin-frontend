@@ -580,7 +580,7 @@ const handleAddImage = async () => {
         }}
       />
 
-      <p className="mt-1.5 text-xs text-[#777980]">
+      <p className="mt-1.5 text-xs text-muted">
         Paste a direct image URL or a public image page such as Unsplash.
       </p>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useHeroData, type HeroFormData } from "@/hooks/useHeroData";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { HeroBackgroundImage } from "./HeroBackgroundImage";
 import { HeroHeader } from "./HeroHeader";
@@ -8,8 +9,15 @@ import { HeroRightSideContent } from "./HeroRightSideContent";
 import { HeroTextContent } from "./HeroTextContent";
 
 export function HeroContent() {
-  const { initialData, isLoading, isUpdating, handleImageUpload, handleSave } =
-    useHeroData();
+  const {
+    initialData,
+    isLoading,
+    isUpdating,
+    handleImageUpload,
+    handleSave,
+    loadError,
+    refetch,
+  } = useHeroData();
 
   const buildFormData = (data: HeroFormData): HeroFormData => ({
     eyebrowText: data.eyebrowText,
@@ -125,9 +133,10 @@ export function HeroContent() {
     await handleSave(buildSavePayload());
   };
 
-  const handleStatusSave = async (newStatus: "form" | "banner" | "hidden") => {
+  // Choosing a layout only changes the form. Nothing is saved, and no toast
+  // shows, until the Update button is clicked (handleFullSave).
+  const handleStatusChange = (newStatus: "form" | "banner" | "hidden") => {
     updateField("status", newStatus);
-    await handleSave(buildSavePayload({ status: newStatus }));
   };
 
   if (isLoading) {
@@ -136,6 +145,30 @@ export function HeroContent() {
         <div className="h-10 w-48 bg-gray-200 rounded animate-pulse" />
         <div className="h-64 bg-gray-100 rounded-lg animate-pulse" />
         <div className="h-64 bg-gray-100 rounded-lg animate-pulse" />
+      </div>
+    );
+  }
+
+  // A failed read must not show an empty form that Update would publish (A-24).
+  if (loadError) {
+    return (
+      <div
+        role="alert"
+        className="p-4 bg-red-50 border border-red-200 rounded-lg text-red-700 font-inter text-sm flex items-start gap-3"
+      >
+        <AlertCircle size={20} className="text-red-500 shrink-0 mt-0.5" />
+        <div className="flex flex-col gap-1">
+          <span className="font-semibold">Failed to load the hero section</span>
+          <span className="text-xs text-red-600">{loadError.message}</span>
+          <button
+            type="button"
+            onClick={() => refetch()}
+            className="mt-2 flex items-center gap-1.5 px-3 py-1.5 bg-red-600 text-white rounded text-xs font-medium hover:bg-red-700 transition-colors w-fit"
+          >
+            <RefreshCw size={14} />
+            Retry
+          </button>
+        </div>
       </div>
     );
   }
@@ -166,7 +199,7 @@ export function HeroContent() {
         <div className="flex-1 flex flex-col gap-4">
           <HeroRightSideContent
             status={formData.status}
-            onStatusChange={handleStatusSave}
+            onStatusChange={handleStatusChange}
             bannerImageUrl={formData.bannerImageUrl}
             onBannerImageUpload={handleBannerImageUpload}
             onBannerImageSave={handleBannerImageSave}

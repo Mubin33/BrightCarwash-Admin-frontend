@@ -80,7 +80,7 @@ export function DashboardContent() {
         <h3 className="text-[#1B1B1B] font-inter text-lg font-semibold mb-1">
           Failed to load
         </h3>
-        <p className="text-[#777980] font-inter text-sm">
+        <p className="text-muted font-inter text-sm">
           Please refresh the page or try again later.
         </p>
       </div>

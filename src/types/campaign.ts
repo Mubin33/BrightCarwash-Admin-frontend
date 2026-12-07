@@ -1,10 +1,11 @@
 export type CampaignType = "All Campaign" | "E-mail Template";
-export type CampaignStatus = "DRAFT" | "SCHEDULED" | "RUNNING" | "ACTIVE" | "COMPLETED" | "SUSPENDED";
+/** Mirrors the backend Prisma enum CampaignStatus (no ACTIVE). DELETE_BLOCKED: Brevo refused the delete, the campaign is kept and retried. DELETED: hidden by the server (N-66), never shown. */
+export type CampaignStatus = "DRAFT" | "SCHEDULED" | "RUNNING" | "COMPLETED" | "FAILED" | "SUSPENDED" | "DELETE_BLOCKED" | "DELETED";
 export type CampaignChannelType = "EMAIL" | "SMS" | "PUSH";
 
 
 export const TYPE_FILTERS: CampaignType[] = ["All Campaign", "E-mail Template"];
-export const STATUS_FILTERS: CampaignStatus[] = ["ACTIVE", "COMPLETED", "DRAFT", "RUNNING", "SCHEDULED", "SUSPENDED"];
+export const STATUS_FILTERS: CampaignStatus[] = ["COMPLETED", "DRAFT", "FAILED", "RUNNING", "SCHEDULED", "SUSPENDED", "DELETE_BLOCKED"];
 
 
 export const CHANNEL_TO_TYPE: Record<CampaignChannelType, "E-mail Template"> = {
@@ -34,6 +35,8 @@ export interface CampaignEmailConfig {
 	leadGroupId?: string | null;
 	templateId?: string | null;
 	htmlContent?: string;
+	/** Launch progress on the server; CREATING and LAUNCHING lock subject, template and group (N-46). */
+	provisioningState?: string;
 }
 
 
@@ -81,6 +84,29 @@ export interface CampaignListResponse {
 	};
 }
 
+export type CampaignListMeta = CampaignListResponse["data"]["meta"];
+
+/** What the campaign list asks for. Paging, search and status are applied by the server. */
+export interface CampaignListQuery {
+	page: number;
+	limit?: number;
+	search?: string;
+	status?: string;
+}
+
+/** Query parameters sent to GET /admin/campaigns/campaigns (CampaignPaginationQueryDto). */
+export interface CampaignListParams {
+	page: number;
+	limit: number;
+	search?: string;
+	status?: string;
+}
+
+export interface CampaignListResult {
+	campaigns: Campaign[];
+	meta: CampaignListMeta;
+}
+
 export interface CampaignResponse {
 	success: boolean;
 	message: string;
@@ -114,4 +140,4 @@ export interface LeadGroupsListResponse {
 			hasPreviousPage: boolean;
 		};
 	};
-}
+}

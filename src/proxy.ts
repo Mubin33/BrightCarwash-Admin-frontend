@@ -2,12 +2,16 @@
  * Edge Proxy & Routing Guard (AUTH-013)
  *
  * NOTE: This proxy acts as a client-facing UX routing guard.
- * It base64-decodes token metadata to quickly redirect unauthenticated users away from admin routes.
+ * It reads the HttpOnly session flag cookie set by the auth BFF (src/app/api/auth/*) to redirect
+ * signed-out users away from admin routes. No token is readable here or in the page (F-07).
  * Cryptographic verification of JWT signatures, permissions, and PII protection
  * is strictly enforced server-side by backend API controllers upon every API request.
  */
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { buildCsp } from "@/lib/security-headers";
+import { LEGACY_TOKEN_COOKIES, SESSION_COOKIE } from "@/lib/bff/session-cookies";
+import { loginRedirectPath } from "@/lib/login-redirect";
 
 const PUBLIC_PATHS = [
   "/",
@@ -19,6 +23,11 @@ const PUBLIC_PATHS = [
   "/auth/set-password",
   "/signup",
 ];
+
+// Invitation links (#200). They must open whoever is signed in on this browser: an admin often
+// opens a new member's link in the browser they invited them from. Sending a signed-in browser to
+// the dashboard here would leave the new member with no way to set a password.
+const INVITATION_PATHS = ["/set-password", "/auth/set-password"];
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -36,46 +45,37 @@ const PROTECTED_PREFIXES = [
   "/activity-log",
 ];
 
-interface JwtPayload {
-  exp?: number;
-  [key: string]: unknown;
-}
-
-function parseJwt(token: string): JwtPayload | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const base64Url = parts[1];
-    if (!base64Url) return null;
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const padded = base64.padEnd(base64.length + (4 - (base64.length % 4)) % 4, "=");
-    const jsonPayload = atob(padded);
-    return JSON.parse(jsonPayload) as JwtPayload;
-  } catch {
-    return null;
-  }
-}
-
 function checkIsAuthenticated(request: NextRequest): boolean {
-  const accessToken = request.cookies.get("accessToken")?.value;
-  if (!accessToken) return false;
+  // Set and cleared only by the BFF, alongside the HttpOnly refresh cookie. A stale flag is
+  // harmless: the page's session restore then fails and the user lands on the sign-in page.
+  return request.cookies.get(SESSION_COOKIE)?.value === "1";
+}
 
-  const payload = parseJwt(accessToken);
-  // If not a valid JWT structure, reject immediately
-  if (!payload) return false;
-
-  // Check expiration if exp field is present
-  if (typeof payload.exp === "number" && payload.exp * 1000 < Date.now()) {
-    // If refreshToken exists, allow access so client-side silent refresh can renew the session
-    const refreshToken = request.cookies.get("refreshToken")?.value;
-    if (refreshToken) {
-      return true;
+// The old client wrote these with document.cookie. Expire them on the next page response.
+function purgeLegacyTokenCookies(request: NextRequest, response: NextResponse): NextResponse {
+  for (const name of LEGACY_TOKEN_COOKIES) {
+    if (request.cookies.has(name)) {
+      response.cookies.set(name, "", { path: "/", maxAge: 0 });
     }
-    // Access token expired and no refresh token available
-    return false;
   }
+  return response;
+}
 
-  return true;
+// A fresh nonce per request lets the App Router's inline scripts run under a script-src
+// without 'unsafe-inline' (#122). Static HTML cannot carry a nonce, so the root layout
+// renders per request.
+function nextWithCsp(request: NextRequest): NextResponse {
+  const nonce = btoa(crypto.randomUUID());
+  const policy = buildCsp({ nonce });
+  const requestHeaders = new Headers(request.headers);
+  // Overwrite incoming values: a client must never choose the trusted nonce.
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", policy);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", policy);
+  // A cached page must not reuse another request's nonce.
+  response.headers.set("Cache-Control", "private, no-store");
+  return response;
 }
 
 export function proxy(request: NextRequest) {
@@ -86,8 +86,17 @@ export function proxy(request: NextRequest) {
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
   );
 
+  // The client sends the user to /login with one of these when its session restore failed. The
+  // session flag may still be set (for example the backend was briefly unreachable), so let the
+  // sign-in page load instead of bouncing back to the dashboard in a loop.
+  const signInRequested = ["signin", "expired", "reauth"].some((key) =>
+    request.nextUrl.searchParams.has(key)
+  );
+
+  const isInvitationPath = INVITATION_PATHS.includes(pathname);
+
   // If already authenticated and trying to access login/auth pages, redirect to dashboard
-  if (isAuthenticated && isPublicPath && pathname !== "/") {
+  if (isAuthenticated && isPublicPath && pathname !== "/" && !signInRequested && !isInvitationPath) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
@@ -99,38 +108,15 @@ export function proxy(request: NextRequest) {
   // If unauthenticated and trying to access protected admin pages, redirect to login
   if (!isAuthenticated && isProtectedPath) {
     const loginUrl = new URL("/login", request.url);
-    // Sanitize redirect target to ensure it is always a safe relative path
-    const safeRedirectPath =
-      pathname.startsWith("/") && !pathname.startsWith("//") ? pathname : "/dashboard";
-    loginUrl.searchParams.set("redirect", safeRedirectPath);
-    return NextResponse.redirect(loginUrl);
+    loginUrl.searchParams.set("redirect", loginRedirectPath(pathname));
+    return purgeLegacyTokenCookies(request, NextResponse.redirect(loginUrl));
   }
 
-  return NextResponse.next();
+  return purgeLegacyTokenCookies(request, nextWithCsp(request));
 }
 
 export const config = {
-  matcher: [
-    "/",
-    "/auth/set-password",
-    "/login",
-    "/forgot-password",
-    "/verify-otp",
-    "/reset-password",
-    "/set-password",
-    "/signup",
-    "/dashboard/:path*",
-    "/leads/:path*",
-    "/campaigns/:path*",
-    "/marketing/:path*",
-    "/teams/:path*",
-    "/templates/:path*",
-    "/notifications/:path*",
-    "/ai-chatbox/:path*",
-    "/payments/:path*",
-    "/reports/:path*",
-    "/settings/:path*",
-    "/website-cms/:path*",
-    "/activity-log/:path*",
-  ],
+  // Every page and RSC request, so each response gets its own CSP nonce. Static files and
+  // images are left out: they need no CSP and must stay cacheable.
+  matcher: ["/((?!api/|_next/static/|_next/image|favicon.ico|icons/|images/|video/).*)"],
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { DataTable } from "@/components/ui/DataTable";
 import { Pagination } from "@/components/ui/Pagination";
@@ -10,6 +10,7 @@ import { createTemplatesColumns } from "@/components/pages/campaigns/create/temp
 import { useGetTemplatesQuery, useDeleteTemplateMutation } from "@/services/template.api";
 import type { Template } from "@/types/template";
 import { toast } from "react-toastify";
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 
 interface TemplatesListProps {
     onTemplateSelect?: (template: Template) => void;
@@ -18,6 +19,7 @@ interface TemplatesListProps {
 
 export function TemplatesList({ onTemplateSelect }: TemplatesListProps) {
     const router = useRouter();
+    const confirm = useConfirm();
     const [searchInput, setSearchInput] = useState("");
     const [searchQuery, setSearchQuery] = useState("");
     const [currentPage, setCurrentPage] = useState(1);
@@ -42,25 +44,30 @@ export function TemplatesList({ onTemplateSelect }: TemplatesListProps) {
         setCurrentPage(1);
     };
 
-    const handleView = (template: Template) => setPreviewTemplate(template);
+    const handleView = useCallback((template: Template) => setPreviewTemplate(template), []);
 
-    const handleEdit = (template: Template) => {
+    const handleEdit = useCallback((template: Template) => {
         if (template.editorType === 'PLAIN_TEXT') {
             router.push(`/campaigns/create/simple-editor?templateId=${template.id}`);
         } else {
             router.push(`/campaigns/create/editor?templateId=${template.id}`);
         }
-    };
+    }, [router]);
 
-    const handleDelete = async (template: Template) => {
-        if (!confirm(`Delete template "${template.name}"?`)) return;
+    const handleDelete = useCallback(async (template: Template) => {
+        const confirmed = await confirm({
+            title: "Delete template",
+            message: `Are you sure you want to delete the template "${template.name}"? This cannot be undone.`,
+            confirmLabel: "Delete",
+        });
+        if (!confirmed) return;
         try {
             await deleteTemplate(template.id).unwrap();
-            toast.success(`"${template.name}" deleted`);
+            toast.success("Template deleted successfully");
         } catch {
             toast.error("Failed to delete template");
         }
-    };
+    }, [deleteTemplate, confirm]);
 
     const handleUse = (template: Template) => {
         onTemplateSelect?.(template);
@@ -71,7 +78,7 @@ export function TemplatesList({ onTemplateSelect }: TemplatesListProps) {
         onView: handleView,
         onEdit: handleEdit,
         onDelete: handleDelete,
-    }), []);
+    }), [handleView, handleEdit, handleDelete]);
 
     const filteredTemplates = useMemo(() => {
         if (!editorTypeFilter) {

@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { isTrustedInternalOrigin } from './api-fetch';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { fetchFromBackend, isTrustedInternalOrigin } from './api-fetch';
 
 describe('isTrustedInternalOrigin security safeguard (AUTH-015)', () => {
   const originalEnv = { ...process.env };
@@ -48,5 +48,20 @@ describe('isTrustedInternalOrigin security safeguard (AUTH-015)', () => {
   it('handles empty or malformed input safely without throwing', () => {
     expect(isTrustedInternalOrigin('')).toBe(false);
     expect(isTrustedInternalOrigin('not-a-valid-url:::')).toBe(true); // Treated as relative path
+  });
+});
+
+// A-24 (#215): callers must be able to tell "does not exist" (404) from a failed read.
+describe('fetchFromBackend error status', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('puts the HTTP status on the thrown error, with the server message', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ message: 'Section x not found' }), { status: 404 })));
+    await expect(fetchFromBackend('/admin/sections/x')).rejects.toMatchObject({ message: 'Section x not found', status: 404 });
+  });
+
+  it('keeps the status when the error body is not JSON', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('oops', { status: 500 })));
+    await expect(fetchFromBackend('/admin/sections/x')).rejects.toMatchObject({ message: 'Request failed: 500', status: 500 });
   });
 });

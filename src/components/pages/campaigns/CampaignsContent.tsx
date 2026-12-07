@@ -12,10 +12,15 @@ import CampaignsSkeleton from "./CampaignSkeleton";
 
 export function CampaignsContent() {
 	const router = useRouter();
-	const query = useGetCampaignsQuery();
-	const { data: campaigns = [], isLoading, error } = query;
-	const filters = useCampaignFilters(campaigns);
+	const filters = useCampaignFilters();
+	const { data, isLoading, isFetching, error } = useGetCampaignsQuery(filters.query);
 	const actions = useCampaignActions();
+
+	// Deleting the last rows can leave the current page past the last one: go to the last page.
+	const totalPages = data?.meta?.totalPages ?? 0;
+	if (totalPages > 0 && filters.page > totalPages) {
+		filters.setPage(totalPages);
+	}
 
 	const handleEdit = (campaign: Campaign) => {
 		// For draft campaigns, navigate to create with edit=true and campaign ID
@@ -65,7 +70,11 @@ export function CampaignsContent() {
 				onStatusChange={filters.setStatusFilter}
 			/>
 			<CampaignsTable
-				campaigns={filters.filtered}
+				campaigns={data?.campaigns ?? []}
+				meta={data?.meta}
+				currentPage={filters.page}
+				onPageChange={filters.setPage}
+				isLoading={isFetching}
 				onEdit={handleEdit}
 				onDelete={actions.handleDelete}
 				onLaunch={actions.handleLaunch}

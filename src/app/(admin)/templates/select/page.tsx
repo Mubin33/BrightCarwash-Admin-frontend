@@ -20,7 +20,8 @@ export default function SelectTemplatePage() {
                 <Button
                     variant="icon"
                     onClick={() => router.back()}
-                    className="flex items-center text-[#777980] hover:text-[#1B1B1B] transition-colors p-0"
+                    aria-label="Back"
+                    className="flex items-center text-muted hover:text-[#1B1B1B] transition-colors p-0"
                 >
                     <ChevronLeft size={20} />
                 </Button>

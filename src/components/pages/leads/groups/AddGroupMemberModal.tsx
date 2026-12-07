@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/Modal";
 import type { StageOption } from "@/components/ui/StageDropdown";
 import { getStages } from "@/services/stage.service";
 import { mapStagesToOptions, resolveDefaultStage } from "@/lib/stage-utils";
+import { LEAD_PHONE_HINT, toLeadPhoneFormat } from "@/lib/inputFormatters";
 import {
   useConnectLeadsToGroupMutation,
   useCreateLeadMutation,
@@ -248,12 +249,15 @@ export function AddGroupMemberModal({
       return;
     }
 
+    // US (+1) by default; an explicit +country code is kept and validated (A-25).
+    const formattedPhone = toLeadPhoneFormat(phone);
+    if (!formattedPhone) {
+      toast.warning(LEAD_PHONE_HINT);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
-      const formattedPhone = phone.startsWith("+")
-        ? phone
-        : `+880${phone.trim()}`;
-
       // 1. Create lead
       const newLead = await createLead({
         name,
@@ -321,7 +325,7 @@ export function AddGroupMemberModal({
             className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${
               activeTab === "existing"
                 ? "bg-white text-[#0098E8] shadow-sm"
-                : "text-[#777980] hover:text-[#1B1B1B]"
+                : "text-muted hover:text-[#1B1B1B]"
             }`}
           >
             <Users size={16} />
@@ -333,7 +337,7 @@ export function AddGroupMemberModal({
             className={`flex-1 flex items-center justify-center gap-2 py-2 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer ${
               activeTab === "new"
                 ? "bg-white text-[#0098E8] shadow-sm"
-                : "text-[#777980] hover:text-[#1B1B1B]"
+                : "text-muted hover:text-[#1B1B1B]"
             }`}
           >
             <UserPlus size={16} />
@@ -371,7 +375,7 @@ export function AddGroupMemberModal({
             <div className="relative">
               <Search
                 size={16}
-                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777980] pointer-events-none"
+                className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
               />
               <input
                 type="text"
@@ -384,7 +388,7 @@ export function AddGroupMemberModal({
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-[#1B1B1B]"
                 >
                   <X size={14} />
                 </button>
@@ -395,7 +399,7 @@ export function AddGroupMemberModal({
             <div className="border border-[#DFE1E7] rounded-xl overflow-hidden bg-white">
               <div className="max-h-60 overflow-y-auto divide-y divide-[#F0F1F3]">
                 {isLeadsLoading ? (
-                  <div className="flex items-center justify-center py-8 gap-2 text-sm text-[#777980]">
+                  <div className="flex items-center justify-center py-8 gap-2 text-sm text-muted">
                     <Loader2
                       size={18}
                       className="animate-spin text-[#0098E8]"
@@ -403,7 +407,7 @@ export function AddGroupMemberModal({
                     Loading leads...
                   </div>
                 ) : filteredLeads.length === 0 ? (
-                  <div className="py-8 text-center text-xs sm:text-sm text-[#777980]">
+                  <div className="py-8 text-center text-xs sm:text-sm text-muted">
                     {availableLeads.length === 0
                       ? "All system leads are already added to this group."
                       : "No leads found matching your search."}
@@ -451,7 +455,7 @@ export function AddGroupMemberModal({
                             <span className="text-xs sm:text-sm font-medium text-[#1B1B1B] truncate">
                               {lead.name}
                             </span>
-                            <span className="text-xs text-[#777980] truncate">
+                            <span className="text-xs text-muted truncate">
                               {lead.email || lead.phone || "No contact info"}
                             </span>
                           </div>
@@ -530,7 +534,7 @@ export function AddGroupMemberModal({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
-                  placeholder="01328908206"
+                  placeholder="(312) 555-0100"
                   className={inputClass}
                 />
               </div>

@@ -8,6 +8,23 @@ import { toast } from "react-toastify";
 import { useUpdateLeadStageMutation, useDisconnectLeadsFromGroupMutation } from "@/services/leads.api";
 import type { Lead } from "@/types/leads";
 
+/** The server's own text for a refused request (for example the 403 of N-64), when it sent one. */
+async function serverMessage(res: Response): Promise<string | undefined> {
+    try {
+        const body = (await res.json()) as { message?: unknown };
+        if (typeof body?.message === "string" && body.message) return body.message;
+        if (Array.isArray(body?.message) && typeof body.message[0] === "string") return body.message.join(", ");
+    } catch {
+        // not JSON
+    }
+    return undefined;
+}
+
+function errorText(error: unknown): string | undefined {
+    const data = (error as { data?: unknown })?.data;
+    return typeof data === "string" && data ? data : undefined;
+}
+
 export function useGroupActions({
     refetch,
     refetchLeads,
@@ -58,8 +75,8 @@ export function useGroupActions({
                 refetch(),
                 fetchGroupLeads(actualGroupId, true),
             ]);
-        } catch {
-            toast.error("Failed to remove lead from group");
+        } catch (error) {
+            toast.error(errorText(error) || "Failed to remove lead from group");
             await fetchGroupLeads(actualGroupId, true);
         }
     }, [disconnectLeads, removeLeadOptimistic, refetch, fetchGroupLeads]);
@@ -85,7 +102,7 @@ export function useGroupActions({
                 body: JSON.stringify({ groupId, leadIds: [leadId] }),
             });
 
-            if (!res.ok) throw new Error("Failed");
+            if (!res.ok) throw new Error((await serverMessage(res)) || "Failed");
 
             toast.success("Lead added to group");
 
@@ -96,8 +113,9 @@ export function useGroupActions({
             ]);
 
             return true;
-        } catch {
-            toast.error("Failed to add lead to group");
+        } catch (error) {
+            const message = error instanceof Error && error.message !== "Failed" ? error.message : undefined;
+            toast.error(message || "Failed to add lead to group");
             await fetchGroupLeads(groupId, true);
             return false;
         }

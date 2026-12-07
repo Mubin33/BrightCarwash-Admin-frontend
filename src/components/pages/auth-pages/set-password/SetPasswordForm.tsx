@@ -39,7 +39,8 @@ export function SetPasswordForm() {
         try {
             await setPassword({ email, token, password });
             toast.success("Password set successfully");
-            router.push("/login");
+            // ?signin=1: show the sign-in page even if this browser is signed in as someone else (#200).
+            router.push("/login?signin=1");
         } catch (err) {
       const error = err as { response?: { data?: { message?: string } }; message?: string };
             const message = error?.response?.data?.message || error?.message || "Failed to set password";
@@ -69,8 +70,9 @@ export function SetPasswordForm() {
                     <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-white transition-colors"
-                        tabIndex={-1}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-on-dark hover:text-white transition-colors"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-pressed={showPassword}
                     >
                         {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
@@ -94,8 +96,9 @@ export function SetPasswordForm() {
                     <button
                         type="button"
                         onClick={() => setShowConfirm(!showConfirm)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-white transition-colors"
-                        tabIndex={-1}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-on-dark hover:text-white transition-colors"
+                        aria-label={showConfirm ? "Hide password" : "Show password"}
+                        aria-pressed={showConfirm}
                     >
                         {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>

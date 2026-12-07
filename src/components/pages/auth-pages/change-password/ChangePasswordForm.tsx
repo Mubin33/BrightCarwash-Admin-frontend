@@ -62,8 +62,9 @@ export function ChangePasswordForm() {
           <button
             type="button"
             onClick={() => setShowOld(!showOld)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B] transition-colors"
-            tabIndex={-1}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-on-dark hover:text-[#1B1B1B] transition-colors"
+            aria-label={showOld ? "Hide password" : "Show password"}
+            aria-pressed={showOld}
           >
             {showOld ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
@@ -88,8 +89,9 @@ export function ChangePasswordForm() {
           <button
             type="button"
             onClick={() => setShowNew(!showNew)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B] transition-colors"
-            tabIndex={-1}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-on-dark hover:text-[#1B1B1B] transition-colors"
+            aria-label={showNew ? "Hide password" : "Show password"}
+            aria-pressed={showNew}
           >
             {showNew ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
@@ -113,8 +115,9 @@ export function ChangePasswordForm() {
           <button
             type="button"
             onClick={() => setShowConfirm(!showConfirm)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B] transition-colors"
-            tabIndex={-1}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-on-dark hover:text-[#1B1B1B] transition-colors"
+            aria-label={showConfirm ? "Hide password" : "Show password"}
+            aria-pressed={showConfirm}
           >
             {showConfirm ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>

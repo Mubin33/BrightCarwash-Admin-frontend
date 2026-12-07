@@ -144,7 +144,7 @@ export default function WashWithPurpose() {
           <h2 className="text-[#1D1F2C] font-inter text-xl font-semibold leading-[100%]">
             Wash with Purpose FAQs
           </h2>
-          <p className="mt-1 text-sm text-[#777980]">
+          <p className="mt-1 text-sm text-muted">
             Manage FAQs with icon upload and drag & drop reordering.
           </p>
         </div>
@@ -172,6 +172,7 @@ export default function WashWithPurpose() {
           <Button
             variant="icon"
             onClick={handleSearchClick}
+            aria-label="Search"
             className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] hover:bg-[#0088D8] transition-colors"
           >
             <Icon name="search" width={16} height={16} color="white" />
@@ -188,9 +189,9 @@ export default function WashWithPurpose() {
 
       <div className="rounded-xl border border-[#DFE1E7] overflow-hidden bg-white">
         {isLoading ? (
-          <div className="p-6 text-sm text-[#777980]">Loading FAQs...</div>
+          <div className="p-6 text-sm text-muted">Loading FAQs...</div>
         ) : filteredFaqs.length === 0 ? (
-          <div className="p-12 text-center text-sm text-[#777980]">
+          <div className="p-12 text-center text-sm text-muted">
             No FAQs found. Adjust filters or add a new FAQ.
           </div>
         ) : (

@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from 'react';
 
-export const ACTION_OPTIONS = ['All types', 'create', 'update', 'delete', 'invite', 'read'];
+export const ACTION_OPTIONS = ['All types', 'create', 'update', 'delete', 'invite', 'read', 'get', 'get_section'];
 export const TIME_OPTIONS = ['All Time', 'Today', 'Last 7 Days', 'Last 30 Days', 'Last 90 Days'];
 
 export function useActivityLogFilters() {
@@ -27,4 +27,4 @@ export function useActivityLogFilters() {
         ACTION_OPTIONS,
         TIME_OPTIONS,
     };
-}
+}

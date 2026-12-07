@@ -1,3 +1,4 @@
+import { useConfirm } from "@/components/ui/ConfirmProvider";
 import type { StageOption } from "@/components/ui/StageDropdown";
 import { useLeadSelection } from "@/hooks/useLeadSelection";
 import { mapStagesToOptions } from "@/lib/stage-utils";
@@ -21,6 +22,7 @@ export function useLeadsData(
   leadType: "all" | "mine" = "all",
   kanbanLimit?: number,
 ) {
+  const confirm = useConfirm();
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
@@ -217,6 +219,17 @@ export function useLeadsData(
         matchedOption?.value ||
         (targetLower === "new lead" ? "new" : targetLower.replace(/\s+/g, "_"));
 
+      // Selecting the stage the lead is already in must not call the API or toast
+      const currentLead = localLeads.find((l) => l.id === id);
+      if (
+        currentLead &&
+        matchedOption &&
+        ((currentLead.stageId && currentLead.stageId === matchedOption.stageId) ||
+          currentLead.stage === matchedOption.value)
+      ) {
+        return;
+      }
+
       // Snapshot previous leads for rollback on error
       const previousLeads = [...localLeads];
 
@@ -283,7 +296,12 @@ export function useLeadsData(
 
   const handleDelete = useCallback(
     async (lead: Lead) => {
-      if (!confirm(`Delete lead "${lead.name}"?`)) return;
+      const confirmed = await confirm({
+        title: "Delete lead",
+        message: `Are you sure you want to delete the lead "${lead.name}"? This cannot be undone.`,
+        confirmLabel: "Delete",
+      });
+      if (!confirmed) return;
 
       const previousLeads = [...localLeads];
 
@@ -292,14 +310,14 @@ export function useLeadsData(
 
       try {
         await deleteLead(lead.id).unwrap();
-        toast.success("Lead deleted");
+        toast.success("Lead deleted successfully");
         await refetch();
       } catch {
         setLocalLeads(previousLeads);
         toast.error("Failed to delete lead");
       }
     },
-    [localLeads, deleteLead, refetch],
+    [localLeads, deleteLead, refetch, confirm],
   );
 
   const sourceFilters = useMemo(

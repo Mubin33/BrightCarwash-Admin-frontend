@@ -12,14 +12,36 @@ import {
 } from "@/services/notification.api";
 import { formatNotificationTime } from "@/lib/formatNotificationTime";
 import { useNotificationSocket } from "@/context/SocketContext";
+import { usePermission } from "@/hooks/usePermission";
+import { PERMISSIONS } from "@/lib/permissions";
 
+/**
+ * The navbar bell. It is shown, and its feed requested, only for a user with
+ * notification:read, the permission GET /admin/notifications/* requires (#53).
+ */
 export default function Notification() {
+  const canView = usePermission(PERMISSIONS.notification.read);
+  if (!canView) return null;
+  return <NotificationMenu />;
+}
+
+function NotificationMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const { socket } = useNotificationSocket();
-  const { data: metricsData } = useGetNotificationMetricsQuery();
-  const initialCount = metricsData?.data?.unread || 0;
-  const [count, setCount] = useState(initialCount);
+  // The unread count and mark-all-read need their own permissions on the backend.
+  const canSeeCount = usePermission(PERMISSIONS.notification.metrics);
+  const canMarkRead = usePermission(PERMISSIONS.notification.update);
+  const { data: metricsData } = useGetNotificationMetricsQuery(undefined, { skip: !canSeeCount });
+  const serverUnread = metricsData?.data?.unread || 0;
+  const [count, setCount] = useState(serverUnread);
+  // Re-sync the badge whenever the server's unread count changes (e.g. the metrics query resolves
+  // after mount, or refetches); socket events then add to it locally until the next server value.
+  const [syncedUnread, setSyncedUnread] = useState(serverUnread);
+  if (serverUnread !== syncedUnread) {
+    setSyncedUnread(serverUnread);
+    setCount(serverUnread);
+  }
 
 
   useEffect(() => {
@@ -55,6 +77,7 @@ export default function Notification() {
 
   const [readAll] = useReadAllNotificationMutation();
   const handleReadAll = async () => {
+    if (!canMarkRead) return;
     await readAll();
   };
 
@@ -66,6 +89,7 @@ export default function Notification() {
           handleReadAll();
           setCount(0);
         }}
+        aria-label="Notifications"
         className="cursor-pointer rounded-lg border border-[#DFE1E7] p-2 duration-300 hover:bg-gray-50"
       >
         {count > 0 && (
@@ -95,7 +119,7 @@ export default function Notification() {
                     <p className="text-sm lg:text-base font-semibold text-[#1D1F2C]">
                       {notification?.title}
                     </p>
-                    <p className="text-[#777980] text-xs lg:text-sm line-clamp-1">
+                    <p className="text-muted text-xs lg:text-sm line-clamp-1">
                       {notification?.body}
                     </p>
                   </div>
@@ -117,7 +141,7 @@ export default function Notification() {
               </Link>
             </div>
           ) : (
-            <p className="text-center flex items-center justify-center text-[#777980] text-xs lg:text-sm h-44">
+            <p className="text-center flex items-center justify-center text-muted text-xs lg:text-sm h-44">
               No notifications
             </p>
           )}

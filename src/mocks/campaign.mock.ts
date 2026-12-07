@@ -5,9 +5,9 @@ export const mockCampaigns: Campaign[] = [
 		id: 'cmp_001',
 		name: 'Spring Promotion',
 		tags: ['Spring', 'Sale', 'Promotion'],
-		status: 'ACTIVE',
+		status: 'SCHEDULED',
 		channelType: 'EMAIL',
-		scheduledAt: null,
+		scheduledAt: '2026-06-25T09:00:00.000Z',
 		emailConfig: {
 			subject: '20% Off Spring Detail',
 			senderName: 'Bright Side Car Wash',

@@ -99,7 +99,7 @@ export function BlogEditor({ value, onChange, placeholder = 'Write your post con
         editorProps: {
             attributes: {
                 class:
-                    'prose prose-sm max-w-none focus:outline-none min-h-[288px] p-4 text-[#1B1B1B] [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#DFE1E7] [&_blockquote]:pl-4 [&_blockquote]:text-[#777980] [&_code]:bg-[#F1F1F1] [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded',
+                    'prose prose-sm max-w-none focus:outline-none min-h-[288px] p-4 text-[#1B1B1B] [&_h1]:text-3xl [&_h1]:font-bold [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:text-xl [&_h3]:font-semibold [&_ul]:list-disc [&_ul]:pl-6 [&_ol]:list-decimal [&_ol]:pl-6 [&_blockquote]:border-l-4 [&_blockquote]:border-[#DFE1E7] [&_blockquote]:pl-4 [&_blockquote]:text-muted [&_code]:bg-[#F1F1F1] [&_code]:px-1 [&_code]:py-0.5 [&_code]:rounded',
             },
         },
     });

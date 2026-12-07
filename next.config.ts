@@ -9,6 +9,7 @@ const devOrigins = process.env.ALLOWED_DEV_ORIGINS
 	: [];
 
 const nextConfig: NextConfig = {
+	output: 'standalone',
 	poweredByHeader: false,
 	reactStrictMode: true,
 	...(devOrigins.length > 0 ? { allowedDevOrigins: devOrigins } : {}),
@@ -39,7 +40,9 @@ const nextConfig: NextConfig = {
 		return [
 			{
 				source: '/:path*',
-				headers: getSecurityHeaders(),
+				// The CSP is sent by src/proxy.ts with a per-request nonce. A second, static CSP
+				// without the nonce would also be enforced and block Next.js's inline scripts.
+				headers: getSecurityHeaders().filter((header) => header.key !== 'Content-Security-Policy'),
 			},
 		];
 	},

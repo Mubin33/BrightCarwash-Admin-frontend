@@ -40,7 +40,7 @@ export function CampaignHighlightCard({ highlight, index }: Props) {
                     <span className="text-[#0098E8] font-inter text-[32px] font-medium leading-[100%] tracking-[-0.96px]">
                         {highlight.openRate}%
                     </span>
-                    <span className="text-[#777980] font-inter text-base font-normal leading-[100%] tracking-[-0.24px]">
+                    <span className="text-muted font-inter text-base font-normal leading-[100%] tracking-[-0.24px]">
                         Open Rate
                     </span>
                 </div>
@@ -49,7 +49,7 @@ export function CampaignHighlightCard({ highlight, index }: Props) {
                     <span className="text-[#006F1F] font-inter text-[32px] font-medium leading-[100%] tracking-[-0.96px]">
                         {highlight.clickRate}%
                     </span>
-                    <span className="text-[#777980] font-inter text-base font-normal leading-[100%] tracking-[-0.24px]">
+                    <span className="text-muted font-inter text-base font-normal leading-[100%] tracking-[-0.24px]">
                         Click Rate
                     </span>
                 </div>

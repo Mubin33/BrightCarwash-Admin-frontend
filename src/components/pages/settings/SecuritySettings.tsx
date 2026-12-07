@@ -6,8 +6,9 @@ import { useChangePasswordMutation } from "@/services/settings.api";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { toast } from "react-toastify";
+import { TwoFactorSettings } from "./TwoFactorSettings";
 
-const labelClass = "text-[#777980] font-inter text-base font-normal leading-5";
+const labelClass = "text-muted font-inter text-base font-normal leading-5";
 const inputClass =
   "w-full px-4 py-3 pr-11 bg-white rounded-lg border border-[#DFE1E7] text-[#1B1B1B] font-inter text-base outline-none focus:border-[#0098E8] transition-all";
 const errorClass = "text-[#FF4345] font-inter text-sm";
@@ -57,7 +58,7 @@ function PasswordField({
         <button
           type="button"
           onClick={() => setShow(!show)}
-          className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B] transition-colors"
+          className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-[#1B1B1B] transition-colors"
           tabIndex={-1}
         >
           {show ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -157,8 +158,10 @@ export function SecuritySettings() {
     }
   };
 
-return (
-    <div className="p-6 bg-[#F8FAFB] rounded-lg border border-[#DFE1E7] flex flex-col gap-6">
+  return (
+    <div className="flex flex-col gap-6">
+      <TwoFactorSettings />
+      <div className="p-6 bg-[#F8FAFB] rounded-lg border border-[#DFE1E7] flex flex-col gap-6">
       <div className="flex flex-col gap-4 max-w-md">
         <PasswordField
           label="Current Password"
@@ -198,6 +201,7 @@ return (
         >
           Save Changes
         </Button>
+      </div>
       </div>
     </div>
   );

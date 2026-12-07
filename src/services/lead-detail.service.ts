@@ -1,6 +1,6 @@
 import { formatBusinessDate } from "@/lib/date-utils";
 import { fetchFromBackend, apiFetch } from "@/lib/api-fetch";
-import { store } from "@/lib/store";
+import { invalidateLeadCaches, store } from "@/lib/store";
 import type { LeadDetail, ActivityItem, LeadDetailApiResponse } from "@/types/lead-detail";
 
 // Centralized fetchFromBackend imported from @/lib/api-fetch
@@ -272,6 +272,7 @@ function mapApiToLeadDetail(data: LeadDetailApiResponse): LeadDetail {
 
 	return {
 		id: data.id,
+		updatedAt: data.updated_at,
 		name: data.name,
 		email: data.email,
 		phone: data.phone,
@@ -316,8 +317,6 @@ export async function getLeadActivities(id: string): Promise<ActivityItem[]> {
 export async function addLeadNote(
 	id: string,
 	content: string,
-	// Kept for callers; the server records the signed-in user as the author.
-	_author?: string,
 ): Promise<void> {
 	const trimmed = content.trim();
 	if (!trimmed) return;
@@ -373,6 +372,8 @@ export async function assignLeadToMember(
 			const error = await res.json().catch(() => ({ message: "Unassignment failed" }));
 			throw new Error(error.message || "Failed to unassign lead");
 		}
+		// A direct fetch skips the leadsApi cache middleware, so refresh lists and metrics here (A-32).
+		invalidateLeadCaches(store.dispatch);
 		return;
 	}
 
@@ -390,6 +391,7 @@ export async function assignLeadToMember(
 		const error = await res.json().catch(() => ({ message: "Assignment failed" }));
 		throw new Error(error.message || "Failed to assign lead");
 	}
+	invalidateLeadCaches(store.dispatch);
 }
 
 export async function updateLeadDetails(
@@ -406,6 +408,8 @@ export async function updateLeadDetails(
 		notes?: (string | { id?: string; content: string; date?: string; created_at?: string; author?: string })[];
 		stage_name?: string;
 		files?: File[];
+		/** The lead's updated_at as the caller loaded it. A changed lead answers 409 LEAD_STALE. */
+		expectedUpdatedAt?: string;
 	}
 ): Promise<LeadDetail> {
 	const formData = new FormData();
@@ -426,6 +430,7 @@ export async function updateLeadDetails(
 		});
 	}
 	if (data.stage_name) formData.append('stage_name', data.stage_name);
+	if (data.expectedUpdatedAt) formData.append('expectedUpdatedAt', data.expectedUpdatedAt);
 
 
 	if (data.files && data.files.length > 0) {
@@ -441,8 +446,13 @@ export async function updateLeadDetails(
 
 	if (!res.ok) {
 		const error = await res.json().catch(() => ({ message: 'Update failed' }));
-		throw new Error(error.message || 'Failed to update lead');
+		throw Object.assign(new Error(error.message || 'Failed to update lead'), {
+			status: res.status,
+			code: typeof error.code === 'string' ? error.code : undefined,
+		});
 	}
+	// Stage, deposit, details and uploads change what the lists, metrics and reports show (A-32).
+	invalidateLeadCaches(store.dispatch);
 
 	const updated = await getLeadDetail(leadId);
 	return updated;

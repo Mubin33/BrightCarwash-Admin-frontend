@@ -2,7 +2,9 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from 'lucide-react';
-import { format, startOfMonth, endOfMonth, getMonth, getYear, setMonth, setYear, isSameDay, isSameMonth, startOfWeek, endOfWeek, addMonths, subMonths, isWithinInterval } from 'date-fns';
+import { format, startOfMonth, endOfMonth, getMonth, getYear, setMonth, setYear, isSameDay, isSameMonth, startOfWeek, endOfWeek, addMonths, subMonths, isWithinInterval, addDays, parseISO } from 'date-fns';
+
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
 interface DatePickerProps {
     value: string;
@@ -21,7 +23,9 @@ export function DatePicker({ value, onChange, placeholder = 'Select date', disab
     // Parse initial value
     useEffect(() => {
         if (value) {
-            const parsed = new Date(value);
+            // A plain yyyy-MM-dd (the format this component emits) is a calendar date:
+            // parse it as local midnight, not UTC, so it does not shift a day west of UTC.
+            const parsed = DATE_ONLY.test(value) ? parseISO(value) : new Date(value);
             if (!isNaN(parsed.getTime())) {
                 setSelectedDate(parsed);
                 setViewDate(parsed);
@@ -73,7 +77,7 @@ export function DatePicker({ value, onChange, placeholder = 'Select date', disab
     let day = startDate;
     while (day <= endDate) {
         days.push(day);
-        day = new Date(day.setDate(day.getDate() + 1));
+        day = addDays(day, 1);
     }
 
     const displayValue = selectedDate ? format(selectedDate, 'MMM d, yyyy') : placeholder;

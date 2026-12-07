@@ -65,6 +65,7 @@ export function NewsFilters({
                         <Button
                             variant="icon"
                             onClick={onSearchSubmit}
+                            aria-label="Search"
                             className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] hover:bg-[#0088D8] transition-colors"
                         >
                             <Icon name="search" width={16} height={16} color="white" />

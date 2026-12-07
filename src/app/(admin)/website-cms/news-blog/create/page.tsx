@@ -15,8 +15,8 @@ export default function CreateNewsPage() {
                 >
                     News & Blog
                 </Link>
-                <ChevronRight size={16} className="text-[#777980] rotate-90" />
-                <span className="text-[#777980] font-inter leading-5 tracking-tight">
+                <ChevronRight size={16} className="text-muted rotate-90" />
+                <span className="text-muted font-inter leading-5 tracking-tight">
                     Add New Post
                 </span>
             </div>

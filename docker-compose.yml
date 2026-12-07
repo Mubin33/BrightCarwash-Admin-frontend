@@ -4,17 +4,33 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-https://bright-carwash-api.pixelstack.cloud/api}
-        NEXT_PUBLIC_STORAGE_URL: ${NEXT_PUBLIC_STORAGE_URL:-https://s3.us-east-1.amazonaws.com/bright-side-car-wash}
-        NEXT_PUBLIC_AI_BASE_URL: ${NEXT_PUBLIC_AI_BASE_URL:-https://bright-carwash-ai.pixelstack.cloud/api/v1}
-        NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-}
-        NEXT_PUBLIC_MOCK_MODE: ${NEXT_PUBLIC_MOCK_MODE:-false}
+        # Public, build-time values only (inlined into the browser bundle). Never put secrets here.
+        NEXT_PUBLIC_API_BASE_URL: "${NEXT_PUBLIC_API_BASE_URL:?Set NEXT_PUBLIC_API_BASE_URL before building}"
+        NEXT_PUBLIC_STORAGE_URL: "${NEXT_PUBLIC_STORAGE_URL:?Set NEXT_PUBLIC_STORAGE_URL before building}"
+        NEXT_PUBLIC_AI_BASE_URL: "${NEXT_PUBLIC_AI_BASE_URL:?Set NEXT_PUBLIC_AI_BASE_URL before building}"
+        NEXT_PUBLIC_SOCKET_URL: "${NEXT_PUBLIC_SOCKET_URL:-}"
+        NEXT_PUBLIC_MOCK_MODE: "${NEXT_PUBLIC_MOCK_MODE:-false}"
+        GIT_SHA: "${GIT_SHA:-unknown}"
     image: dashboard-frontend-car-wash-admin
     container_name: dashboard-frontend-car-wash-admin
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /usr/src/app/.next/cache
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     ports:
-      - "3001:3000"
-    env_file:
-      - .env
-    working_dir: /usr/src/app
-    command: npm start
+      - "127.0.0.1:3001:3000"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.50"
+          memory: 1G

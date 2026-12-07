@@ -1,12 +1,16 @@
 'use client';
 
 import { useState, useRef, useEffect } from 'react';
-import { MoreHorizontal, Trash2, FileDown } from 'lucide-react';
+import { MoreHorizontal, Trash2, FileDown, RotateCcw } from 'lucide-react';
 
 interface KnowledgeActionDropdownProps {
     onView: () => void;
     onDelete: () => void;
     onExport: () => void;
+    /** Offered for a document whose upload failed. */
+    onRetry?: () => void;
+    /** The document failed to upload: Delete reads Remove. */
+    isFailed?: boolean;
     isDeleting: boolean;
 }
 
@@ -14,6 +18,8 @@ export function KnowledgeActionDropdown({
     onView: _onView,
     onDelete,
     onExport,
+    onRetry,
+    isFailed = false,
     isDeleting,
 }: KnowledgeActionDropdownProps) {
   void _onView;
@@ -52,6 +58,18 @@ export function KnowledgeActionDropdown({
                         <Eye size={16} />
                         View Document
                     </button> */}
+                    {onRetry && (
+                        <button
+                            className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors border-b border-gray-100"
+                            onClick={() => {
+                                setIsOpen(false);
+                                onRetry();
+                            }}
+                        >
+                            <RotateCcw size={16} />
+                            Retry upload
+                        </button>
+                    )}
                     <button
                         className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50 flex items-center gap-2 transition-colors border-b border-gray-100"
                         onClick={() => {
@@ -71,7 +89,7 @@ export function KnowledgeActionDropdown({
                         disabled={isDeleting}
                     >
                         <Trash2 size={16} />
-                        Delete
+                        {isFailed ? 'Remove' : 'Delete'}
                     </button>
                 </div>
             )}

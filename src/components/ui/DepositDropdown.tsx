@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { accessibleTextColor } from "@/lib/contrast";
 
 export interface DepositOption {
 	value: string;
@@ -140,7 +141,7 @@ export function DepositDropdown({
 				className="inline-flex py-1.5 pl-2 pr-1.5 justify-center items-center gap-1.5 rounded text-xs font-medium capitalize cursor-pointer transition-colors"
 				style={{
 					backgroundColor: currentOption.bg,
-					color: currentOption.color,
+					color: accessibleTextColor(currentOption.color),
 					border: `1px solid ${currentOption.border}`,
 				}}
 			>
@@ -153,7 +154,7 @@ export function DepositDropdown({
 				</span>
 				<ChevronDown
 					size={12}
-					style={{ color: currentOption.color, opacity: 0.7 }}
+					style={{ color: accessibleTextColor(currentOption.color), opacity: 0.7 }}
 				/>
 			</div>
 

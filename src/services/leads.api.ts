@@ -858,6 +858,7 @@ export const leadsApi = createApi({
 
 export const {
   useGetLeadsQuery,
+  useLazyGetLeadsQuery,
   useGetAssignedToMeLeadsQuery,
   useUpdateLeadStageMutation,
   useUpdateLeadPriorityMutation,

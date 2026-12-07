@@ -1,12 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import { Button } from "@/components/ui/Button";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 import { useProfileSettings } from "@/hooks/useProfileSettings";
 import { useGetProfileQuery } from "@/services/settings.api";
 import { IMAGE_ACCEPT } from "@/lib/file-validation";
 
-const labelClass = "text-[#777980] font-inter text-base font-normal leading-5";
+const labelClass = "text-muted font-inter text-base font-normal leading-5";
 const inputClass = "w-full px-4 py-3 bg-white rounded-lg border border-[#DFE1E7] text-[#1B1B1B] font-inter text-base outline-none focus:border-[#0098E8] transition-all";
 
 export function ProfileSettings() {
@@ -39,13 +39,20 @@ export function ProfileSettings() {
             <div className="flex flex-col gap-8">
                 <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-full overflow-hidden bg-[#DFE1E7] relative">
-                        {avatar ? (
-                            <Image src={avatar} alt="Avatar" fill className="object-cover" />
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[#777980] text-lg font-medium">
-                                {form.first_name?.charAt(0) || "A"}
-                            </div>
-                        )}
+                        <ImageWithFallback
+                            src={avatar}
+                            alt="Avatar"
+                            className="absolute inset-0 w-full h-full object-cover"
+                            fallback={
+                                <div
+                                    data-testid="avatar-fallback"
+                                    className="w-full h-full flex items-center justify-center text-muted text-lg font-medium"
+                                >
+                                    {form.first_name?.charAt(0)?.toUpperCase() || "A"}
+                                </div>
+                            }
+                        />
+
                     </div>
                     <label className="flex py-2.5 px-4 rounded-lg border border-[#DFE1E7] text-[#1B1B1B] font-inter text-sm cursor-pointer hover:bg-[#F1F1F1] transition-colors">
                         {isUploading ? "Uploading..." : "Upload Photo"}
@@ -99,7 +106,7 @@ export function ProfileSettings() {
                                 type="email"
                                 value={form.email}
                                 disabled
-                                className={`${inputClass} bg-[#F1F1F1] text-[#777980] cursor-not-allowed`}
+                                className={`${inputClass} bg-[#F1F1F1] text-muted cursor-not-allowed`}
                             />
                         </div>
                         <div className="flex-1 flex flex-col gap-2">

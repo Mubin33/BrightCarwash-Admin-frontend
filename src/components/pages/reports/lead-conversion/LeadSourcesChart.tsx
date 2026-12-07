@@ -37,7 +37,7 @@ export function LeadSourcesChart({ data }: Props) {
             legend: { show: false },
             dataLabels: { enabled: false },
         }),
-        [labels, series, data],
+        [labels, data],
     );
 
     return (
@@ -73,7 +73,7 @@ export function LeadSourcesChart({ data }: Props) {
                                 <span className="text-[#1B1B1B] truncate max-w-[120px]">
                                     {item.source}
                                 </span>
-                                <span className="text-[#777980] font-medium tabular-nums">
+                                <span className="text-muted font-medium tabular-nums">
                                     {item.count}
                                 </span>
                             </div>

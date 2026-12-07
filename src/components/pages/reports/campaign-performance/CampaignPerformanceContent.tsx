@@ -8,6 +8,16 @@ import { usePaymentPageState } from '@/hooks/usePaymentPageState';
 import { ExportDropdown } from '@/components/ui/ExportDropdown';
 import { useExportExcel } from '@/hooks/useExportExcel';
 import { toast } from 'react-toastify';
+import { sanitizeCellValue } from '@/lib/excel-export';
+
+/**
+ * One CSV field: neutralise spreadsheet formulas (CWE-1236) with the shared sanitizer, then
+ * quote the value (doubling inner quotes) when it contains a comma, quote or line break (RFC 4180).
+ */
+function toCsvField(value: unknown): string {
+    const text = String(sanitizeCellValue(value));
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
 
 interface Props {
     startDate: string;
@@ -49,7 +59,7 @@ export function CampaignPerformanceContent({ startDate, endDate }: Props) {
         }
         const header = '#,Campaign Name,Sent,Open Rate (%),Click Rate (%)\n';
         const rows = tableDataArray.map(row =>
-            `${row.rowNumber},${row.campaignName},${row.sent},${row.openRate},${row.clickRate}`
+            [row.rowNumber, row.campaignName, row.sent, row.openRate, row.clickRate].map(toCsvField).join(',')
         ).join('\n');
         const blob = new Blob([header + rows], { type: 'text/csv' });
         const url = window.URL.createObjectURL(blob);

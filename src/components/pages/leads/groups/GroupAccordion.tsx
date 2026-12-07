@@ -97,7 +97,7 @@ export function GroupAccordion({
 
   if (groups.length === 0) {
     return (
-      <div className="flex items-center justify-center py-20 text-[#777980] font-inter text-sm">
+      <div className="flex items-center justify-center py-20 text-muted font-inter text-sm">
         No groups yet. Select leads and create a group.
       </div>
     );
@@ -114,25 +114,25 @@ export function GroupAccordion({
           </colgroup>
           <thead>
             <tr className="bg-[#F1F1F1]">
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Lead Name
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Service
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Email
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Source
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Deposit
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Stage
               </th>
-              <th className="py-2.5 px-4 text-left text-[#777980] font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
+              <th className="py-2.5 px-4 text-left text-muted font-inter text-xs font-medium uppercase tracking-wider border-r border-[#E8E8E9]">
                 Date
               </th>
               <th className="py-2.5 px-4 w-10" />

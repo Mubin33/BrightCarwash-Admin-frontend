@@ -13,7 +13,7 @@ interface ComposeEmailFormProps {
     toggleCcBcc: () => void;
 }
 
-const labelClass = "text-[#777980] font-inter text-sm font-medium w-[100px] shrink-0";
+const labelClass = "text-muted font-inter text-sm font-medium w-[100px] shrink-0";
 const inputClass = "w-full px-4 py-2.5 border border-[#DFE1E7] rounded-lg bg-white text-[#1B1B1B] placeholder-[#777980] font-inter text-sm outline-none focus:border-[#0098E8] transition-all";
 
 // ✅ Single Email Input - adds only on Enter or valid blur
@@ -212,7 +212,7 @@ export function ComposeEmailForm({
                     <button
                         type="button"
                         onClick={() => fileInputRef.current?.click()}
-                        className="flex items-center gap-2 px-4 py-2.5 border border-[#DFE1E7] rounded-lg bg-white text-[#777980] font-inter text-sm hover:border-[#0098E8] transition-all w-fit"
+                        className="flex items-center gap-2 px-4 py-2.5 border border-[#DFE1E7] rounded-lg bg-white text-muted font-inter text-sm hover:border-[#0098E8] transition-all w-fit"
                     >
                         <Paperclip size={16} />
                         Attach a file
@@ -241,7 +241,7 @@ export function ComposeEmailForm({
                                     <button
                                         type="button"
                                         onClick={() => removeFile(i)}
-                                        className="text-[#777980] hover:text-[#FF4345] transition-colors"
+                                        className="text-muted hover:text-[#FF4345] transition-colors"
                                     >
                                         <X size={12} />
                                     </button>

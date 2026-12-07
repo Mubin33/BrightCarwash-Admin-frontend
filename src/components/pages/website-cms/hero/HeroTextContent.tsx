@@ -23,7 +23,7 @@ export function HeroTextContent({
 
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Eyebrow Text</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Eyebrow Text</label>
                     <input
                         type="text"
                         value={eyebrowText}
@@ -34,7 +34,7 @@ export function HeroTextContent({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Main Headline</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Main Headline</label>
                     <textarea
                         value={mainHeadline}
                         onChange={(e) => setMainHeadline(e.target.value)}
@@ -45,7 +45,7 @@ export function HeroTextContent({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Subtext</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Subtext</label>
                     <textarea
                         value={subtext}
                         onChange={(e) => setSubtext(e.target.value)}

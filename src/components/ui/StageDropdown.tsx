@@ -2,6 +2,7 @@
 
 import { CreateStageModal } from "@/components/pages/leads/CreateStageModal";
 import { Button } from "@/components/ui/Button";
+import { accessibleTextColor } from "@/lib/contrast";
 import { StageIcon } from "@/components/ui/StageIcon";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -26,8 +27,8 @@ const defaultColor = "#0098E8";
 const DROPDOWN_WIDTH = 176;
 const GAP = 2;
 const VIEWPORT_PADDING = 4;
-const MAX_HEIGHT = 260;
-const ITEM_HEIGHT = 20;
+const MAX_HEIGHT = 360;
+const ITEM_HEIGHT = 40;
 const EXTRA_HEIGHT = 8;
 
 function hexToTintedBg(hex: string): string {
@@ -159,7 +160,7 @@ export function StageDropdown({
           ref={btnRef}
           onClick={() => setOpen(!open)}
           className="inline-flex py-1.5 pl-2 pr-1 justify-center items-center gap-1 rounded text-sm capitalize cursor-pointer"
-          style={{ backgroundColor: tintedBg, color: currentColor }}
+          style={{ backgroundColor: tintedBg, color: accessibleTextColor(currentColor) }}
         >
           <StageIcon
             icon={currentOption?.icon || null}
@@ -189,8 +190,8 @@ export function StageDropdown({
                     key={stage.stageId || stage.value}
                     variant="icon"
                     onClick={() => {
-                      // Pass the actual stage name (label) to parent
-                      onSelect(stage.label);
+                      // Re-selecting the current stage is a no-op (no request, no toast)
+                      if (!isSelected) onSelect(stage.label);
                       setOpen(false);
                     }}
                     className={`flex w-full py-2.5 px-4 items-center gap-2 text-sm capitalize cursor-pointer transition-colors ${

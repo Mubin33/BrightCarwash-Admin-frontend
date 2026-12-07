@@ -11,7 +11,7 @@ export function HeroTextAlignment({
 }: HeroTextAlignmentProps) {
     return (
         <div className='flex flex-col gap-2'>
-            <label className='text-[#777980] font-inter text-base font-normal leading-5'>
+            <label className='text-muted font-inter text-base font-normal leading-5'>
                 Text Alignment
             </label>
             <div className='flex gap-2'>
@@ -31,7 +31,7 @@ export function HeroTextAlignment({
                     <span
                         className={`text-sm font-medium ${textAlignment === 'left'
                             ? 'text-[#0098E8]'
-                            : 'text-[#777980]'
+                            : 'text-muted'
                             }`}
                     >
                         Left Align
@@ -51,7 +51,7 @@ export function HeroTextAlignment({
                         <div className='w-4 h-0.5 bg-[#777980]' />
                         <div className='w-2 h-0.5 bg-[#777980]' />
                     </div>
-                    <span className='text-sm font-medium text-[#777980]'>
+                    <span className='text-sm font-medium text-muted'>
                         Center Align
                     </span>
                 </button>
@@ -69,7 +69,7 @@ export function HeroTextAlignment({
                         <div className='w-4 h-0.5 bg-[#777980]' />
                         <div className='w-2 h-0.5 bg-[#777980]' />
                     </div>
-                    <span className='text-sm font-medium text-[#777980]'>
+                    <span className='text-sm font-medium text-muted'>
                         Right Align
                     </span>
                 </button>

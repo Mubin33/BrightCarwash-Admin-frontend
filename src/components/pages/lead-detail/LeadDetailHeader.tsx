@@ -25,7 +25,7 @@ export function LeadDetailHeader({ leadEmail, onAssignClick, onEditClick }: Lead
     return (
         <div className="flex flex-col justify-between items-start self-stretch">
             <div>
-                <div className="flex items-center gap-2 text-sm text-[#777980] font-inter mb-6">
+                <div className="flex items-center gap-2 text-sm text-muted font-inter mb-6">
                     <Link href="/leads" className="hover:text-[#0098E8]">
                         Leads
                     </Link>

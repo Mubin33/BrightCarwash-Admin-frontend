@@ -36,12 +36,13 @@ export interface ApiResponse<T> {
 interface EditBusinessHoursRequest {
   section_name: string;
 
+  // An existing section is sent its edited content only; creating one also needs its metadata.
   body: {
-    section_key: string;
-    section_type: string;
+    section_key?: string;
+    section_type?: string;
     content: BusinessHoursContent;
-    is_active: boolean;
-    sort_order: number;
+    is_active?: boolean;
+    sort_order?: number;
   };
 }
 
@@ -55,9 +56,10 @@ export const businessHoursApi = createApi({
   tagTypes: ["Business_Hours"],
 
   endpoints: (builder) => ({
-    // GET Business Hours
+    // GET Business Hours. null means the section was never created (404), which is not a failed
+    // read: a failed read stays an error so the editor cannot save defaults over real hours (A-24).
     getBusinessHours: builder.query<
-      BusinessHoursResponse,
+      BusinessHoursResponse | null,
       { section_name: string }
     >({
       queryFn: async ({ section_name }) => {
@@ -72,9 +74,11 @@ export const businessHoursApi = createApi({
             data: json.data,
           };
         } catch (error) {
+          const status = (error as { status?: number } | null)?.status;
+          if (status === 404) return { data: null };
           return {
             error: {
-              status: 500,
+              status: status ?? 500,
               data:
                 error instanceof Error
                   ? error.message

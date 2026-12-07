@@ -55,7 +55,7 @@ export function StepThreeTable({ onTemplateSelect }: StepThreeTableProps) {
 			{loading ? (
 				<div className="h-64 bg-gray-100 rounded-lg animate-pulse" />
 			) : savedTemplates.length === 0 ? (
-				<div className="flex items-center justify-center py-12 text-[#777980] font-inter text-sm">No saved templates yet. Create one in the email editor.</div>
+				<div className="flex items-center justify-center py-12 text-muted font-inter text-sm">No saved templates yet. Create one in the email editor.</div>
 			) : (
 				<DataTable
 					columns={columns}

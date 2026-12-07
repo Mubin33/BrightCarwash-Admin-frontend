@@ -60,6 +60,9 @@ export default function AiChatbox() {
     null,
   );
   const [mobileView, setMobileView] = useState<MobileView>("users");
+  // After a user is picked, open their latest conversation straight away instead of leaving
+  // the admin on a bare session row
+  const [autoOpenLatest, setAutoOpenLatest] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [apiUsers, setApiUsers] = useState<ApiUser[]>([]);
@@ -156,9 +159,11 @@ export default function AiChatbox() {
       ),
     [sessionsResponse],
   );
+  const effectiveSessionId =
+    selectedSessionId ?? (autoOpenLatest ? (sessions[0]?.id ?? null) : null);
   const { data: messagesResponse, isFetching: isMessagesFetching } =
-    useGetSessionChatsQuery(selectedSessionId ?? "", {
-      skip: !selectedSessionId,
+    useGetSessionChatsQuery(effectiveSessionId ?? "", {
+      skip: !effectiveSessionId,
     });
   const messages = useMemo<ChatMessage[]>(
     () =>
@@ -182,7 +187,7 @@ export default function AiChatbox() {
   );
 
   const selectedSession =
-    sessions.find((session) => session.id === selectedSessionId) || null;
+    sessions.find((session) => session.id === effectiveSessionId) || null;
 
   const refreshUsers = useCallback(() => {
     requestVersion.current += 1;
@@ -202,6 +207,7 @@ export default function AiChatbox() {
         setSearch(value);
         setSelectedUserId("");
         setSelectedSessionId(null);
+        setAutoOpenLatest(false);
         setMobileView("users");
       }}
       onLoadMore={() => {
@@ -213,6 +219,7 @@ export default function AiChatbox() {
       onSelectUser={(id: string) => {
         setSelectedUserId(id);
         setSelectedSessionId(null);
+        setAutoOpenLatest(true);
         setMobileView("sessions");
       }}
     />
@@ -220,7 +227,7 @@ export default function AiChatbox() {
 
   const sessionList = (onBack?: () => void) => (
     <ChatSessionList
-      selectedSession={selectedSessionId}
+      selectedSession={effectiveSessionId}
       onSelectSession={(id) => {
         setSelectedSessionId(id);
         setMobileView("chat");
@@ -259,6 +266,7 @@ export default function AiChatbox() {
           <div className="flex-1 min-h-0">
             {chatWindow(() => {
               setSelectedSessionId(null);
+              setAutoOpenLatest(false);
               setMobileView("sessions");
             })}
           </div>
@@ -268,7 +276,10 @@ export default function AiChatbox() {
       <div className="hidden h-full min-h-0 grid-cols-[400px_1fr] gap-4 lg:grid">
         {sidebar}
         {selectedSession
-          ? chatWindow(() => setSelectedSessionId(null))
+          ? chatWindow(() => {
+              setSelectedSessionId(null);
+              setAutoOpenLatest(false);
+            })
           : sessionList()}
       </div>
     </div>

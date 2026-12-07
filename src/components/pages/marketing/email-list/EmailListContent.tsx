@@ -69,7 +69,7 @@ export function EmailListContent() {
                                 <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
                                     Delete Email Log
                                 </span>
-                                <p className="text-[#777980] font-inter text-xs">
+                                <p className="text-muted font-inter text-xs">
                                     Confirm email log deletion
                                 </p>
                             </div>
@@ -83,7 +83,7 @@ export function EmailListContent() {
                         </p>
 
                         <div className="p-3 rounded-lg border border-[#DFE1E7] bg-[#F8FAFB] flex flex-col gap-1 text-xs">
-                            <div className="flex items-center justify-between text-[#777980]">
+                            <div className="flex items-center justify-between text-muted">
                                 <span>Subject</span>
                                 <span className="font-mono text-[11px] font-medium text-[#1B1B1B]">
                                     {logToDelete.id.slice(0, 8).toUpperCase()}
@@ -93,7 +93,7 @@ export function EmailListContent() {
                                 {logToDelete.subject}
                             </span>
                             {logToDelete.to && (
-                                <span className="text-[#777980] text-[11px] truncate">
+                                <span className="text-muted text-[11px] truncate">
                                     To: {logToDelete.to}
                                 </span>
                             )}

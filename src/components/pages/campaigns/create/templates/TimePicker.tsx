@@ -270,7 +270,7 @@ export function TimePicker({
 					className={
 						selectedOption
 							? 'text-[#1B1B1B]'
-							: 'text-[#777980]'
+							: 'text-muted'
 					}
 				>
 					{selectedOption?.label ||
@@ -279,7 +279,7 @@ export function TimePicker({
 
 				<ChevronDown
 					size={16}
-					className={`text-[#777980] transition-transform duration-200 ${
+					className={`text-muted transition-transform duration-200 ${
 						open
 							? 'rotate-180'
 							: ''

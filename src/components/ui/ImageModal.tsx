@@ -48,12 +48,12 @@ export function ImageModal({ isOpen, onClose, onSave, initialUrl = '' }: ImageMo
         <Modal isOpen={isOpen} onClose={onClose} title="Insert Image" size="lg">
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-sm font-medium leading-5">
+                    <label className="text-muted font-inter text-sm font-medium leading-5">
                         Image URL
                     </label>
                     <div className="relative">
                         <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                            <ImageIcon size={18} className="text-[#777980]" />
+                            <ImageIcon size={18} className="text-muted" />
                         </div>
                         <input
                             ref={inputRef}
@@ -80,7 +80,7 @@ export function ImageModal({ isOpen, onClose, onSave, initialUrl = '' }: ImageMo
                 {/* Image Preview */}
                 {preview && (
                     <div className="flex flex-col gap-2">
-                        <label className="text-[#777980] font-inter text-sm font-medium leading-5">
+                        <label className="text-muted font-inter text-sm font-medium leading-5">
                             Preview
                         </label>
                         <div className="relative w-full aspect-video max-h-[200px] rounded-lg overflow-hidden bg-[#F8FAFB] border border-[#DFE1E7]">

@@ -1,15 +1,18 @@
 "use client";
 
-import { useState, useMemo, memo } from "react";
+import { useMemo, memo } from "react";
 import { DataTable } from "@/components/ui/DataTable";
 import { Pagination } from "@/components/ui/Pagination";
 import { createCampaignColumns } from "./CampaignColumns";
-import type { Campaign } from "@/types/campaign";
-
-const ITEMS_PER_PAGE = 8;
+import type { Campaign, CampaignListMeta } from "@/types/campaign";
 
 interface CampaignsTableProps {
+    /** One page of campaigns, as returned by the server. */
     campaigns: Campaign[];
+    meta?: CampaignListMeta;
+    currentPage: number;
+    onPageChange: (page: number) => void;
+    isLoading?: boolean;
     onEdit: (c: Campaign) => void;
     onDelete: (c: Campaign) => void;
     onLaunch?: (c: Campaign) => void;
@@ -19,6 +22,10 @@ interface CampaignsTableProps {
 
 export const CampaignsTable = memo(function CampaignsTable({
     campaigns,
+    meta,
+    currentPage,
+    onPageChange,
+    isLoading = false,
     onEdit,
     onDelete,
     onLaunch,
@@ -26,20 +33,8 @@ export const CampaignsTable = memo(function CampaignsTable({
     deletingId: _deletingId,
 }: CampaignsTableProps) {
     void _deletingId;
-    const [currentPage, setCurrentPage] = useState(1);
 
-
-    const safeCampaigns = useMemo(() => campaigns || [], [campaigns]);
-    const totalPages = Math.max(1, Math.ceil(safeCampaigns.length / ITEMS_PER_PAGE));
-
-    const paginated = useMemo(
-        () =>
-            safeCampaigns.slice(
-                (currentPage - 1) * ITEMS_PER_PAGE,
-                currentPage * ITEMS_PER_PAGE
-            ),
-        [safeCampaigns, currentPage]
-    );
+    const totalPages = Math.max(1, meta?.totalPages ?? 1);
 
     const columns = useMemo(
         () =>
@@ -56,16 +51,17 @@ export const CampaignsTable = memo(function CampaignsTable({
         <div className="flex flex-col gap-4 w-full ">
             <DataTable
                 columns={columns}
-                data={paginated}
+                data={campaigns || []}
                 rowKey={(row) => row.id}
                 className="w-full border border-[#E8E8E9] rounded-lg"
             />
             <Pagination
                 currentPage={currentPage}
                 totalPages={totalPages}
-                onPageChange={setCurrentPage}
-                totalItems={safeCampaigns.length}
-                itemsPerPage={ITEMS_PER_PAGE}
+                onPageChange={onPageChange}
+                totalItems={meta?.totalItems ?? campaigns.length}
+                itemsPerPage={meta?.itemsPerPage}
+                isLoading={isLoading}
             />
         </div>
     );

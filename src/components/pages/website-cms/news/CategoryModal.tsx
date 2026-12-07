@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Plus, Edit2, Trash2, Check, X as XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useGetCategoriesQuery, useCreateCategoryMutation, useDeleteCategoryMutation, useUpdateCategoryMutation } from '@/services/category.api';
@@ -33,6 +33,13 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
         }
     }, [isOpen]);
 
+    const handleClose = useCallback(() => {
+        setIsVisible(false);
+        setEditingId(null);
+        setEditingName('');
+        setTimeout(() => onClose(), 300);
+    }, [onClose]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
@@ -43,14 +50,7 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
             document.addEventListener('mousedown', handleClickOutside);
         }
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen]);
-
-    const handleClose = () => {
-        setIsVisible(false);
-        setEditingId(null);
-        setEditingName('');
-        setTimeout(() => onClose(), 300);
-    };
+    }, [isOpen, handleClose]);
 
     const handleAddCategory = async () => {
         if (!newCategory.trim()) {
@@ -142,7 +142,7 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
 
                     <div className="flex-1 flex flex-col gap-4 py-4">
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">
+                            <label className="text-muted font-inter text-base font-normal leading-5">
                                 Add New Category
                             </label>
                             <div className="flex gap-2">
@@ -165,12 +165,12 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
                         </div>
 
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">
+                            <label className="text-muted font-inter text-base font-normal leading-5">
                                 Existing Categories
                             </label>
                             <div className="flex flex-col gap-2 max-h-[400px] overflow-y-auto adm-notes-scroll">
                                 {categories.length === 0 ? (
-                                    <p className="text-center text-[#777980] py-4 text-sm">No categories yet</p>
+                                    <p className="text-center text-muted py-4 text-sm">No categories yet</p>
                                 ) : (
                                     categories.map((cat) => (
                                         <div
@@ -199,7 +199,7 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
                                                     </button>
                                                     <button
                                                         onClick={handleCancelEdit}
-                                                        className="p-2 rounded-lg bg-[#F1F1F1] text-[#777980] hover:bg-[#E8E8E9] transition-colors"
+                                                        className="p-2 rounded-lg bg-[#F1F1F1] text-muted hover:bg-[#E8E8E9] transition-colors"
                                                         disabled={isSubmitting}
                                                     >
                                                         <XIcon size={18} />
@@ -213,13 +213,13 @@ export function CategoryModal({ isOpen, onClose }: CategoryModalProps) {
                                                     <div className="flex items-center gap-3">
                                                         <button
                                                             onClick={() => handleStartEdit(cat)}
-                                                            className="p-1 rounded-lg text-[#777980] hover:bg-[#F8FAFB] transition-colors"
+                                                            className="p-1 rounded-lg text-muted hover:bg-[#F8FAFB] transition-colors"
                                                         >
                                                             <Edit2 size={18} />
                                                         </button>
                                                         <button
                                                             onClick={() => handleDeleteCategory(cat.id, cat.name)}
-                                                            className="p-1 rounded-lg text-[#777980] hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors"
+                                                            className="p-1 rounded-lg text-muted hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors"
                                                         >
                                                             <Trash2 size={18} />
                                                         </button>

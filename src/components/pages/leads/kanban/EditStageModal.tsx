@@ -8,6 +8,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { HexColorPicker } from "react-colorful";
 import { toast } from "react-toastify";
+import { isCoreStageName } from "@/lib/stage-rules";
 import { validateImageFile, IMAGE_ACCEPT } from "@/lib/file-validation";
 
 interface EditStageModalProps {
@@ -38,6 +39,7 @@ export function EditStageModal({
   const [file, setFile] = useState<File | null>(null);
   const [filePreview, setFilePreview] = useState<string | null>(initialIcon || null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const nameLocked = isCoreStageName(initialName);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -104,7 +106,7 @@ export function EditStageModal({
         <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
           Edit Stage
         </span>
-        <p className="text-[#777980] font-inter text-xs">
+        <p className="text-muted font-inter text-xs">
           Update stage name, color, sort order or icon
         </p>
       </div>
@@ -127,6 +129,8 @@ export function EditStageModal({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            readOnly={nameLocked}
+            title={nameLocked ? "Core stages cannot be renamed" : undefined}
             required
             placeholder="e.g. Follow Up"
             className="w-full px-4 py-3 border border-[#DFE1E7] rounded-xl text-[#1B1B1B] placeholder-[#777980] font-inter text-sm outline-none focus:border-[#0098E8] focus:ring-2 focus:ring-[#0098E8]/10 transition-all"
@@ -165,7 +169,7 @@ export function EditStageModal({
                   className="w-16 px-2 py-2 border border-[#DFE1E7] rounded-lg text-[#1B1B1B] text-sm text-center outline-none focus:border-[#0098E8] transition-all"
                   title="Opacity %"
                 />
-                <span className="text-[#777980] text-xs">%</span>
+                <span className="text-muted text-xs">%</span>
               </div>
             </div>
           </div>
@@ -201,7 +205,7 @@ export function EditStageModal({
                 height="28"
                 viewBox="0 0 24 24"
                 fill="none"
-                className="text-[#777980]"
+                className="text-muted"
               >
                 <path
                   d="M12 5V19M5 12H19"
@@ -210,7 +214,7 @@ export function EditStageModal({
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="text-sm text-[#777980] font-inter">
+              <span className="text-sm text-muted font-inter">
                 Upload new icon image
               </span>
               <span className="text-xs text-[#A5A5AB] font-inter">

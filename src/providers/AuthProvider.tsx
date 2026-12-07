@@ -3,24 +3,54 @@
 import { useEffect, useRef } from "react";
 import { resetAllApiCaches, store, useAppDispatch, useAppSelector } from "@/lib/store";
 import { initAuth, setLoading, setUser, clearAuth } from "@/store/slices/authSlice";
-import { isAuthenticated as checkAuth, clearTokens } from "@/lib/auth-client";
+import {
+  isAuthenticated as checkAuth,
+  clearTokens,
+  purgeLegacyTokenCookies,
+  purgeLegacyTwoFactorTrust,
+} from "@/lib/auth-client";
+import { restoreSession } from "@/lib/token-refresh";
 import * as authService from "@/services/auth.service";
 
 const FOCUS_THROTTLE_MS = 30000; // 30 seconds throttle for window focus refreshes
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const dispatch = useAppDispatch();
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, isAuthenticated } = useAppSelector((state) => state.auth);
   const lastRefreshTimeRef = useRef<number>(0);
 
-  // 1. Initialize auth on mount (read tokens/cookies into Redux)
+  // 1. On mount: purge legacy client-side credentials, then restore the session. The access token
+  //    lives only in memory, so after a reload it comes back from the BFF refresh route, which
+  //    reads the HttpOnly session cookie (F-07). No session resolves to the signed-out state.
   useEffect(() => {
-    dispatch(initAuth());
+    // One-time cleanup of the removed email OTP "remember this device" tokens
+    purgeLegacyTwoFactorTrust();
+    // One-time cleanup of the old script-readable token cookies
+    purgeLegacyTokenCookies();
+
+    if (checkAuth()) {
+      dispatch(initAuth());
+      return;
+    }
+
+    let cancelled = false;
+    dispatch(setLoading(true));
+    restoreSession().then((token) => {
+      if (cancelled) return;
+      if (token) {
+        dispatch(initAuth());
+      } else {
+        dispatch(clearAuth());
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [dispatch]);
 
   // 2. Fetch initial profile if authenticated and user profile is not yet loaded in state
   useEffect(() => {
-    if (checkAuth() && !user) {
+    if (checkAuth() && !user && isAuthenticated) {
       dispatch(setLoading(true));
       authService
         .getProfile()
@@ -44,7 +74,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         });
     }
-  }, [user, dispatch]);
+  }, [user, isAuthenticated, dispatch]);
 
   // 3. Centralized synchronization: BroadcastChannel and throttled window focus
   useEffect(() => {

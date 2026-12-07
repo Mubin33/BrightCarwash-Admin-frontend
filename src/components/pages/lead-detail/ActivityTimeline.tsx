@@ -35,7 +35,7 @@ export function ActivityTimeline({ activities }: Props) {
 			<div className="flex p-5 flex-col items-start gap-4 self-stretch rounded-lg border border-[#DFE1E7] bg-white">
 				<h3 className="text-[#1A1C21] font-inter text-lg font-semibold">Activity Timeline</h3>
 				<div className="w-full h-px bg-[#DFE1E7]" />
-				<p className="text-sm text-[#777980] text-center py-4 w-full">No activity yet</p>
+				<p className="text-sm text-muted text-center py-4 w-full">No activity yet</p>
 			</div>
 		);
 	}
@@ -61,10 +61,10 @@ export function ActivityTimeline({ activities }: Props) {
 								{item.subtitle && <span className="font-semibold">{item.subtitle}</span>}
 							</span>
 							{item.description && (
-								<span className="text-sm text-[#777980]">{item.description}{" "}</span>
+								<span className="text-sm text-muted">{item.description}{" "}</span>
 							)}
 							{(item.user || item.date) && (
-								<span className="text-[13px] text-[#777980] mt-0.5">
+								<span className="text-[13px] text-muted mt-0.5">
 									{item.user && (
 										<>
 											<span className="text-[#4A4C56]"> by {item.user}</span>

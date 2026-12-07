@@ -7,7 +7,8 @@ import {
   useGetStageBreakdownQuery,
   useGetStageSummaryQuery,
 } from "@/services/reports.api";
-import { useMemo } from "react";
+import { getStages } from "@/services/stage.service";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "react-toastify";
 import { LeadConversionStats } from "./LeadConversionStats";
 import { LeadSourcesChart } from "./LeadSourcesChart";
@@ -18,6 +19,8 @@ interface Props {
   endDate: string;
 }
 
+const FALLBACK_STAGES = ["Converted", "Contacted", "Lost"];
+
 export function LeadConversionContent({ startDate, endDate }: Props) {
   const { data: summary, isLoading: summaryLoading } = useGetStageSummaryQuery({
     stageName: "Converted",
@@ -25,9 +28,31 @@ export function LeadConversionContent({ startDate, endDate }: Props) {
     endDate,
   });
 
-  const stages = ["Converted", "Contacted", "Lost"];
+  // The backend counts leads per stage NAME, so ask for the stages that really exist instead of a
+  // hard-coded list (names that match no stage always come back as zero).
+  const [stages, setStages] = useState<string[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    getStages()
+      .then((list) => {
+        if (cancelled) return;
+        // The breakdown endpoint accepts exactly three stage names (StageBreakdownDto), so send
+        // three: the preferred ones first, then whatever other stages exist.
+        const names = list.map((s) => s.name).filter(Boolean);
+        const preferred = FALLBACK_STAGES.filter((n) => names.includes(n));
+        const rest = names.filter((n) => !preferred.includes(n));
+        setStages([...preferred, ...rest].slice(0, 3));
+      })
+      .catch(() => {
+        if (!cancelled) setStages(FALLBACK_STAGES);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const { data: breakdown, isLoading: breakdownLoading } =
-    useGetStageBreakdownQuery({ stages });
+    useGetStageBreakdownQuery({ stages, startDate, endDate }, { skip: stages.length !== 3 });
 
   const { data: sources, isLoading: sourcesLoading } = useGetLeadSourcesQuery({
     startDate,

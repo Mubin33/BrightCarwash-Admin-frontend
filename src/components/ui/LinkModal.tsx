@@ -42,12 +42,12 @@ export function LinkModal({ isOpen, onClose, onSave, initialUrl = '' }: LinkModa
         <Modal isOpen={isOpen} onClose={onClose} title="Insert Link" size="md">
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-sm font-medium leading-5">
+                    <label className="text-muted font-inter text-sm font-medium leading-5">
                         URL
                     </label>
                     <div className="relative">
                         <div className="absolute left-3 top-1/2 -translate-y-1/2">
-                            <Link2 size={18} className="text-[#777980]" />
+                            <Link2 size={18} className="text-muted" />
                         </div>
                         <input
                             ref={inputRef}

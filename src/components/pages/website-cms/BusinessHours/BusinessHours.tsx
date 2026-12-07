@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { format, parse } from "date-fns";
+import { AlertCircle, RefreshCw } from "lucide-react";
 import { toast } from "react-toastify";
 
 import { Button } from "@/components/ui/Button";
@@ -38,9 +39,19 @@ export default function BusinessHours() {
     data: businessHours,
     isLoading,
     isFetching,
+    isError,
+    error,
+    refetch,
   } = useGetBusinessHoursQuery({
     section_name: "business_hours",
   });
+
+  // A failed read is not "no hours yet": Edit and Save stay blocked until a read succeeds (A-24).
+  const loadErrorDetail = (error as { data?: unknown } | undefined)?.data;
+  const loadErrorMessage =
+    typeof loadErrorDetail === "string" && loadErrorDetail.trim()
+      ? loadErrorDetail
+      : "Business hours could not be loaded. Please try again.";
 
   const [editBusinessHours, { isLoading: isUpdating }] =
     useEditBusinessHoursMutation();
@@ -84,34 +95,45 @@ export default function BusinessHours() {
 
   // Update or Create API
   const handleSaveBusinessHours = async () => {
+    if (isError) {
+      toast.error(
+        "Business hours could not be loaded, so nothing was saved. Retry the load first.",
+      );
+      return;
+    }
+
+    const content = {
+      sunday: {
+        start_time: hours.sunday.start_time,
+        end_time: hours.sunday.end_time,
+      },
+
+      mondayThursday: {
+        start_time: hours.mondayThursday.start_time,
+        end_time: hours.mondayThursday.end_time,
+      },
+
+      fridaySaturday: {
+        start_time: hours.fridaySaturday.start_time,
+        end_time: hours.fridaySaturday.end_time,
+      },
+    };
+
     try {
       await editBusinessHours({
         section_name: "business_hours",
 
-        body: {
-          section_key: businessHours?.section_key || "business_hours",
-          section_type: businessHours?.section_type || "business_hours",
-
-          content: {
-            sunday: {
-              start_time: hours.sunday.start_time,
-              end_time: hours.sunday.end_time,
+        // An existing section gets only what this form edits, so is_active and
+        // sort_order set elsewhere are left alone. A new section needs them all.
+        body: businessHours
+          ? { content }
+          : {
+              section_key: "business_hours",
+              section_type: "business_hours",
+              content,
+              is_active: true,
+              sort_order: 1,
             },
-
-            mondayThursday: {
-              start_time: hours.mondayThursday.start_time,
-              end_time: hours.mondayThursday.end_time,
-            },
-
-            fridaySaturday: {
-              start_time: hours.fridaySaturday.start_time,
-              end_time: hours.fridaySaturday.end_time,
-            },
-          },
-
-          is_active: businessHours?.is_active ?? true,
-          sort_order: businessHours?.sort_order ?? 1,
-        },
       }).unwrap();
 
       toast.success(
@@ -153,7 +175,7 @@ export default function BusinessHours() {
               Business Hours
             </h2>
 
-            <p className="mt-1 text-sm text-[#777980]">
+            <p className="mt-1 text-sm text-muted">
               Manage your business operating hours.
             </p>
           </div>
@@ -170,7 +192,7 @@ export default function BusinessHours() {
             <Button
               onClick={handleOpenBusinessHoursModal}
               permission={PERMISSIONS.section.create}
-              disabled={isLoading || isFetching}
+              disabled={isLoading || isFetching || isError}
               className="flex w-auto! items-center gap-2 rounded-md bg-[#0098E8] px-4 py-2 text-white transition-colors hover:bg-[#0088D8] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Icon name="plus" width={16} height={16} color="white" />
@@ -196,6 +218,25 @@ export default function BusinessHours() {
                   <div className="mt-3 h-5 w-32 rounded bg-gray-200" />
                 </div>
               ))}
+            </div>
+          ) : isError ? (
+            <div
+              role="alert"
+              className="flex items-start gap-3 rounded-lg border border-red-200 bg-red-50 p-4 font-inter text-sm text-red-700"
+            >
+              <AlertCircle size={20} className="mt-0.5 shrink-0 text-red-500" />
+              <div className="flex flex-col gap-1">
+                <span className="font-semibold">Failed to load business hours</span>
+                <span className="text-xs text-red-600">{loadErrorMessage}</span>
+                <button
+                  type="button"
+                  onClick={() => refetch()}
+                  className="mt-2 flex w-fit items-center gap-1.5 rounded bg-red-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-red-700"
+                >
+                  <RefreshCw size={14} />
+                  Retry
+                </button>
+              </div>
             </div>
           ) : !businessHours ? (
             <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-[#DFE1E7] bg-white p-8 text-center">

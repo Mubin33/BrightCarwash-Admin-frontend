@@ -11,7 +11,7 @@ const depositStatusStyles: Record<string, string> = {
   PAID: "text-[#006F1F] border-[#E8E8E9] bg-white",
   PENDING: "text-[#FFAF00] border-[#E8E8E9] bg-white",
   REFUNDED: "text-[#FF4345] border-[#E8E8E9] bg-white",
-  NONE: "text-[#777980] border-[#E8E8E9] bg-white",
+  NONE: "text-muted border-[#E8E8E9] bg-white",
 };
 
 interface LeadRowProps {
@@ -73,7 +73,7 @@ export function LeadRow({
           onSelect={(stageId) => onStageChange(lead.id, stageId)}
         />
       </td>
-      <td className="py-2.5 px-4 border-r border-[#E8E8E9] text-[#777980] font-inter text-sm">
+      <td className="py-2.5 px-4 border-r border-[#E8E8E9] text-muted font-inter text-sm">
         {lead.date}
       </td>
       <td className="py-2.5 px-4">

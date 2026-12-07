@@ -25,7 +25,7 @@ export function HeroTrustStatistics({
 
             <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Star Rating</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Star Rating</label>
                     <input
                         type="text"
                         value={starRating}
@@ -36,7 +36,7 @@ export function HeroTrustStatistics({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Cars Washed</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Cars Washed</label>
                     <input
                         type="text"
                         value={carsWashed}
@@ -47,7 +47,7 @@ export function HeroTrustStatistics({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Avg Time</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Avg Time</label>
                     <input
                         type="text"
                         value={avgTime}
@@ -58,7 +58,7 @@ export function HeroTrustStatistics({
                 </div>
 
                 <div className="flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">Preview</label>
+                    <label className="text-muted font-inter text-base font-normal leading-5">Preview</label>
                     <div className="flex items-center gap-4 p-4 bg-white rounded-lg border border-[#DFE1E7]">
                         <div className="flex items-center gap-2">
                             <Icon name="star" width={20} height={20} color="#FFAF00" />

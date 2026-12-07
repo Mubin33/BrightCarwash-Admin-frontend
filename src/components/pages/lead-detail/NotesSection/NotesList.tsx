@@ -105,11 +105,11 @@ export function NotesList({
 
     return (
         <div className="flex flex-col gap-3">
-            <span className="text-[#777980] font-inter text-sm font-medium">Notes</span>
+            <span className="text-muted font-inter text-sm font-medium">Notes</span>
 
             <div className="flex flex-col gap-2 max-h-48 overflow-y-auto adm-notes-scroll pr-1">
                 {sortedNotes.length === 0 ? (
-                    <p className="text-sm text-[#777980] text-center py-4">No notes yet</p>
+                    <p className="text-sm text-muted text-center py-4">No notes yet</p>
                 ) : (
                     sortedNotes.map((note) => (
                         <div
@@ -121,13 +121,13 @@ export function NotesList({
                                     {getDisplayContent(note.content)}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1">
-                                    <span className="text-xs text-[#777980]">{formatStandardDateTime(note.date)}</span>
+                                    <span className="text-xs text-muted">{formatStandardDateTime(note.date)}</span>
                                 </div>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setNoteToDelete({ id: note.id, content: note.content })}
-                                className="text-[#777980] hover:text-[#FF4345] transition-colors shrink-0 p-1"
+                                className="text-muted hover:text-[#FF4345] transition-colors shrink-0 p-1"
                                 aria-label="Delete note"
                                 title="Delete note"
                             >
@@ -176,7 +176,7 @@ export function NotesList({
                                 <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
                                     Delete Note
                                 </span>
-                                <p className="text-[#777980] font-inter text-xs">
+                                <p className="text-muted font-inter text-xs">
                                     Confirm note deletion
                                 </p>
                             </div>

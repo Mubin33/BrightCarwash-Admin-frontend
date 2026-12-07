@@ -227,6 +227,8 @@ interface EditLeadModalProps {
     lead: LeadDetail;
     stages: StageOption[];
     onSave: (data: Parameters<typeof import("@/services/lead-detail.service").updateLeadDetails>[1]) => Promise<void>;
+    /** Reloads the lead after a stale-edit refusal (409 LEAD_STALE). */
+    onReload?: () => void;
 }
 
 const PRIORITY_OPTIONS = [
@@ -236,14 +238,55 @@ const PRIORITY_OPTIONS = [
     { value: 'URGENT', label: 'Urgent' },
 ];
 
+type EditLeadForm = {
+    name: string;
+    email: string;
+    phone: string;
+    service: string;
+    vehicle: string;
+    source: string;
+    priority: string;
+    deposit_status: string;
+    stage_name: string;
+};
+
+/** The form values a lead opens with. */
+function leadToEditForm(lead: LeadDetail): EditLeadForm {
+    return {
+        name: lead.name || '',
+        email: lead.email || '',
+        phone: lead.phone || '',
+        service: lead.service || '',
+        vehicle: lead.vehicle || '',
+        source: lead.source || '',
+        priority: lead.priority || 'MEDIUM',
+        deposit_status: lead.depositStatus || 'NONE',
+        // ✅ Use the actual stage name directly (e.g., "Post Lead")
+        stage_name: lead.stage || '',
+    };
+}
+
+/**
+ * Only the fields the user changed (A-26). Sending every field let a form opened before a stage or
+ * deposit change made elsewhere put the old value back on save.
+ */
+function getChangedLeadFields(initial: EditLeadForm, current: EditLeadForm): Partial<EditLeadForm> {
+    const changed: Partial<EditLeadForm> = {};
+    (Object.keys(current) as (keyof EditLeadForm)[]).forEach((key) => {
+        if (current[key] !== initial[key]) changed[key] = current[key];
+    });
+    return changed;
+}
+
 export function EditLeadModal({
     isOpen,
     onClose,
     lead,
     stages,
     onSave,
+    onReload,
 }: EditLeadModalProps) {
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<EditLeadForm>({
         name: '',
         email: '',
         phone: '',
@@ -255,33 +298,38 @@ export function EditLeadModal({
         stage_name: '',
     });
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [isStale, setIsStale] = useState(false);
 
     useEffect(() => {
         if (lead && isOpen) {
-            setFormData({
-                name: lead.name || '',
-                email: lead.email || '',
-                phone: lead.phone || '',
-                service: lead.service || '',
-                vehicle: lead.vehicle || '',
-                source: lead.source || '',
-                priority: lead.priority || 'MEDIUM',
-                deposit_status: lead.depositStatus || 'NONE',
-                // ✅ Use the actual stage name directly (e.g., "Post Lead")
-                stage_name: lead.stage || '',
-            });
+            setFormData(leadToEditForm(lead));
         }
     }, [lead, isOpen]);
 
+    const handleClose = () => {
+        setIsStale(false);
+        onClose();
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        const changed = getChangedLeadFields(leadToEditForm(lead), formData);
+        if (Object.keys(changed).length === 0) {
+            onClose();
+            return;
+        }
         setIsSubmitting(true);
         try {
             // ✅ stage_name is already the actual name (e.g., "Post Lead")
-            await onSave(formData);
+            // Send the version the form was loaded from: a lead changed elsewhere since is refused (A-26).
+            await onSave(lead.updatedAt ? { ...changed, expectedUpdatedAt: lead.updatedAt } : changed);
             onClose();
         } catch (error) {
-            console.error('Save error:', error);
+            if ((error as { code?: string })?.code === 'LEAD_STALE') {
+                setIsStale(true);
+            } else {
+                console.error('Save error:', error);
+            }
         } finally {
             setIsSubmitting(false);
         }
@@ -302,8 +350,27 @@ export function EditLeadModal({
     }));
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Edit Lead" size="lg">
+        <Modal isOpen={isOpen} onClose={handleClose} title="Edit Lead" size="lg">
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                {isStale && (
+                    <div role="alert" className="flex flex-col gap-2 rounded-lg border border-[#F5C26B] bg-[#FFF8E8] p-3 text-sm text-[#1B1B1B]">
+                        <span>
+                            This lead was changed by someone else after you opened it. Your changes were not saved, so nothing was overwritten.
+                            Reload the lead to see the latest values, then apply your change again.
+                        </span>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => {
+                                setIsStale(false);
+                                onReload?.();
+                            }}
+                            className="self-start px-4"
+                        >
+                            Reload lead
+                        </Button>
+                    </div>
+                )}
                 <div className="grid grid-cols-2 gap-3">
                     <div>
                         <label className="block text-sm font-medium text-[#1B1B1B] mb-1.5">Name</label>
@@ -407,7 +474,7 @@ export function EditLeadModal({
                 </div>
 
                 <div className="flex gap-3 justify-end mt-2 pt-4 border-t border-[#E8E8E9]">
-                    <Button type="button" variant="outline" onClick={onClose} className="px-6">
+                    <Button type="button" variant="outline" onClick={handleClose} className="px-6">
                         Cancel
                     </Button>
                     <Button

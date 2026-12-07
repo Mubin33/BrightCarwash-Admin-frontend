@@ -44,7 +44,7 @@ export function useTemplateActions() {
             setArchivingId(template.id);
             try {
                 await archiveTemplate(template.id).unwrap();
-                toast.success(`"${template.name}" ${action}ed`);
+                toast.success(`"${template.name}" ${action}d`);
             } catch (err) {
                 const error = err as { data?: string };
                 toast.error(error?.data || `Failed to ${action} template`);

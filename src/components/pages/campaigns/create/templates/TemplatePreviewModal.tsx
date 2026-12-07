@@ -47,7 +47,7 @@ export function TemplatePreviewModal({ isOpen, onClose, template, onUse }: Templ
                         </div>
                     )}
                     {iframeError ? (
-                        <div className="absolute inset-0 flex items-center justify-center text-[#777980] font-inter">
+                        <div className="absolute inset-0 flex items-center justify-center text-muted font-inter">
                             <div className="text-center">
                                 <p className="text-lg font-medium">Preview unavailable</p>
                                 <p className="text-sm mt-1">The template content could not be loaded</p>

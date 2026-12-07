@@ -29,7 +29,7 @@ export function ActivityLogHeader({ filters, onRefresh, isRefreshing }: Activity
             <div className="flex items-center gap-2 flex-1 flex-wrap">
                 {/* Search Input */}
                 <div className="relative flex-1 min-w-[200px] max-w-[340px]">
-                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777980]" />
+                    <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
                     <input
                         type="text"
                         placeholder="Search logs by user, action, entity..."
@@ -41,7 +41,7 @@ export function ActivityLogHeader({ filters, onRefresh, isRefreshing }: Activity
                         <button
                             type="button"
                             onClick={() => filters.setSearch('')}
-                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B] p-0.5"
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted hover:text-[#1B1B1B] p-0.5"
                             title="Clear search"
                         >
                             <X size={14} />

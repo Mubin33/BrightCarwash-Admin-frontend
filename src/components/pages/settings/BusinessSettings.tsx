@@ -7,7 +7,7 @@ import { useGetBusinessProfileQuery } from "@/services/settings.api";
 import { AlertCircle, RefreshCw, Upload } from "lucide-react";
 import Image from "next/image";
 
-const labelClass = "text-[#777980] font-inter text-base font-normal leading-5";
+const labelClass = "text-muted font-inter text-base font-normal leading-5";
 const inputClass =
   "w-full px-4 py-3 bg-white rounded-lg border border-[#DFE1E7] text-[#1B1B1B] font-inter text-base outline-none focus:border-[#0098E8] transition-all";
 
@@ -97,7 +97,7 @@ export function BusinessSettings() {
                   className="object-cover"
                 />
               ) : (
-                <Upload size={18} className="text-[#777980]" />
+                <Upload size={18} className="text-muted" />
               )}
             </div>
             <label className="flex py-2.5 px-4 rounded-lg border border-[#DFE1E7] text-[#1B1B1B] font-inter text-sm cursor-pointer hover:bg-[#F1F1F1] transition-colors">

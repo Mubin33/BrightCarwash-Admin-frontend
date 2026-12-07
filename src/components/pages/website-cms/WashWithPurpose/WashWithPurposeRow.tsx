@@ -50,7 +50,7 @@ export function WashWithPurposeRow({
 
           <div className="flex p-3 items-center justify-center gap-3 self-stretch border-r border-[#E8E8E9] w-30 shrink-0">
             <span
-              className={`inline-flex py-1 px-3 justify-center items-center rounded-full text-xs font-medium ${faq.is_publish ? "bg-[#DCF7EA] text-[#006F1F]" : "bg-[#F1F1F1] text-[#777980]"}`}
+              className={`inline-flex py-1 px-3 justify-center items-center rounded-full text-xs font-medium ${faq.is_publish ? "bg-[#DCF7EA] text-[#006F1F]" : "bg-[#F1F1F1] text-muted"}`}
             >
               {faq?.is_publish ? "Published" : "Draft"}
             </span>

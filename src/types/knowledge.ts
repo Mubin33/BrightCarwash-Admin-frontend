@@ -26,6 +26,8 @@ export interface KnowledgeFileDetail extends KnowledgeFile {
 export interface UploadKnowledgeRequest {
     title: string;
     file: File;
+    /** Ids already in the list before this upload; a failed row with another id is the one this upload left. */
+    knownIds?: number[];
 }
 
 export interface KnowledgeListResponse {

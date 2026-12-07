@@ -102,7 +102,7 @@ export function AssignMemberModal({
                             onClick={onClose}
                             className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
                         >
-                            <X size={20} className="text-[#777980]" />
+                            <X size={20} className="text-muted" />
                         </button>
                     </div>
 
@@ -110,7 +110,7 @@ export function AssignMemberModal({
 
                     {/* Search input */}
                     <div className="flex p-4 items-center gap-3 rounded-lg border border-[#DFE1E7] bg-[#F8FAFB]">
-                        <Search size={18} className="text-[#777980]" />
+                        <Search size={18} className="text-muted" />
                         <input
                             type="text"
                             placeholder="Search by member name..."
@@ -137,7 +137,7 @@ export function AssignMemberModal({
                                 <div className="w-6 h-6 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin" />
                             </div>
                         ) : filteredMembers.length === 0 ? (
-                            <p className="text-center text-[#777980] py-8 text-sm">
+                            <p className="text-center text-muted py-8 text-sm">
                                 No team members found
                             </p>
                         ) : (

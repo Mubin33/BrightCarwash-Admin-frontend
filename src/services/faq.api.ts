@@ -153,14 +153,16 @@ export const faqApi = createApi({
     >({
       queryFn: async ({ faqs }) => {
         try {
-          // Update each FAQ's display_order
-          const promises = faqs.map((faq) =>
-            fetchFromBackend(`/admin/faq/${faq.id}`, {
-              method: "PATCH",
-              body: JSON.stringify({ display_order: faq.display_order }),
+          // One request: the server renumbers every FAQ in a single transaction.
+          await fetchFromBackend("/admin/faq/reorder", {
+            method: "PATCH",
+            body: JSON.stringify({
+              items: faqs.map((faq) => ({
+                id: faq.id,
+                display_order: faq.display_order,
+              })),
             }),
-          );
-          await Promise.all(promises);
+          });
           return { data: { success: true } };
         } catch (error) {
           return {

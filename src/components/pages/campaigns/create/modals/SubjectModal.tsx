@@ -14,7 +14,7 @@ interface SubjectModalProps {
 }
 
 const labelClass =
-  "text-[#777980] font-inter text-base font-normal leading-[130%]";
+  "text-muted font-inter text-base font-normal leading-[130%]";
 const inputClass =
   "px-4 py-3 border-[#DFE1E7] rounded-lg bg-white text-[#1B1B1B] placeholder-[#777980] font-inter text-sm outline-none focus:border-[#0098E8] focus:ring-2 focus:ring-[#0098E8]/10 transition-all shadow-none";
 
@@ -41,7 +41,7 @@ export function SubjectModal({
       <span className="text-[#1D1F2C] font-inter text-2xl font-medium leading-[100%]">
         Subject
       </span>
-      <span className="text-[#777980] font-inter text-sm font-normal leading-[132%]">
+      <span className="text-muted font-inter text-sm font-normal leading-[132%]">
         Add a subject line for this campaign.
       </span>
     </div>
@@ -107,7 +107,7 @@ export function SubjectModal({
                 ? subject.slice(0, 100) + "..."
                 : subject || "Subject line"}
             </span>
-            <span className="text-[#777980] font-inter text-xs leading-[140%]">
+            <span className="text-muted font-inter text-xs leading-[140%]">
               Preview text appears here...
             </span>
           </div>

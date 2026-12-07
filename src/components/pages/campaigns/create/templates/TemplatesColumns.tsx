@@ -58,21 +58,21 @@ export function createTemplatesColumns({ onView, onEdit, onDelete }: TemplatesCo
                 <div className="flex items-center gap-2">
                     <button
                         onClick={() => onView(row)}
-                        className="p-2 rounded-lg text-[#777980] hover:bg-[#F8FAFB] hover:text-[#0098E8] transition-colors"
+                        className="p-2 rounded-lg text-muted hover:bg-[#F8FAFB] hover:text-[#0098E8] transition-colors"
                         title="View"
                     >
                         <Eye size={16} />
                     </button>
                     <button
                         onClick={() => onEdit(row)}
-                        className="p-2 rounded-lg text-[#777980] hover:bg-[#F8FAFB] hover:text-[#0098E8] transition-colors"
+                        className="p-2 rounded-lg text-muted hover:bg-[#F8FAFB] hover:text-[#0098E8] transition-colors"
                         title="Edit"
                     >
                         <Pencil size={16} />
                     </button>
                     <button
                         onClick={() => onDelete(row)}
-                        className="p-2 rounded-lg text-[#777980] hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors"
+                        className="p-2 rounded-lg text-muted hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors"
                         title="Delete"
                     >
                         <Trash2 size={16} />

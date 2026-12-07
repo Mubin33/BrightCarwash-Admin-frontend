@@ -1,5 +1,10 @@
-import { Icon } from "@/components/ui/Icon";
+import Link from "next/link";
 
+const FOOTER_LINKS = [
+  { href: "/privacy", label: "Privacy" },
+  { href: "/terms", label: "Terms" },
+  { href: "/help", label: "Get Help" },
+];
 
 export function LoginFooter() {
   return (
@@ -8,26 +13,17 @@ export function LoginFooter() {
         <span className="text-[#A5A5AB] font-inter text-xs sm:text-sm leading-[112%] text-center sm:text-left">
           Copyright © 2026 Bright Side Car Wash
         </span>
-        <div className="flex items-center gap-3 sm:gap-6">
-          <span className="text-[#A5A5AB] font-inter text-xs sm:text-sm leading-[112%] cursor-pointer hover:text-white transition-colors">
-            <div className="flex gap-1">
-                <Icon name="privacy" width={14} height={14} className="sm:w-4 sm:h-4" />
-            Privacy
-            </div>
-          </span>
-          <span className="text-[#A5A5AB] font-inter text-xs sm:text-sm leading-[112%] cursor-pointer hover:text-white transition-colors">
-            <div className="flex gap-1">
-                <Icon name="terms" width={14} height={14} className="sm:w-4 sm:h-4" />
-            Terms
-            </div>
-          </span>
-          <span className="text-[#A5A5AB] font-inter text-xs sm:text-sm leading-[112%] cursor-pointer hover:text-white transition-colors">
-            <div className="flex gap-1">
-                <Icon name="get-help" width={14} height={14} className="sm:w-4 sm:h-4" />
-            Get Help
-            </div>
-          </span>
-        </div>
+        <nav aria-label="Legal and help" className="flex items-center gap-3 sm:gap-6">
+          {FOOTER_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="text-[#A5A5AB] font-inter text-xs sm:text-sm leading-[112%] hover:text-white transition-colors"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </div>
   );

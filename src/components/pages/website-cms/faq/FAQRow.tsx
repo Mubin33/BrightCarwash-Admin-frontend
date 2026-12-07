@@ -9,16 +9,17 @@ import type { FAQ } from '@/types/faq';
 interface FAQRowProps {
     faq: FAQ;
     index: number;
+    isDragDisabled?: boolean;
     onEdit: (faq: FAQ) => void;
     onDelete: (id: string) => void;
 }
 
-export function FAQRow({ faq, index, onEdit, onDelete }: FAQRowProps) {
+export function FAQRow({ faq, index, isDragDisabled = false, onEdit, onDelete }: FAQRowProps) {
     const canEdit = usePermission(PERMISSIONS.faq.update);
     const canDelete = usePermission(PERMISSIONS.faq.delete);
 
     return (
-        <Draggable draggableId={faq.id} index={index}>
+        <Draggable draggableId={faq.id} index={index} isDragDisabled={isDragDisabled}>
             {(provided) => (
                 <div
                     ref={provided.innerRef}
@@ -34,11 +35,11 @@ export function FAQRow({ faq, index, onEdit, onDelete }: FAQRowProps) {
 
                     <div className="flex-1 p-4 flex flex-col gap-1 border-r border-[#E8E8E9] min-w-0">
                         <span className="text-sm font-medium text-[#1B1B1B] truncate">{faq.question}</span>
-                        <span className="text-sm text-[#777980] truncate">{faq.answer}</span>
+                        <span className="text-sm text-muted truncate">{faq.answer}</span>
                     </div>
 
                     <div className="flex p-3 items-center gap-3 self-stretch border-r border-[#E8E8E9] w-[120px] shrink-0">
-                        <span className={`inline-flex py-1 px-3 justify-center items-center rounded-full text-xs font-medium ${faq.is_active ? 'bg-[#DCF7EA] text-[#006F1F]' : 'bg-[#F1F1F1] text-[#777980]'}`}>
+                        <span className={`inline-flex py-1 px-3 justify-center items-center rounded-full text-xs font-medium ${faq.is_active ? 'bg-[#DCF7EA] text-[#006F1F]' : 'bg-[#F1F1F1] text-muted'}`}>
                             {faq.is_active ? 'Published' : 'Draft'}
                         </span>
                     </div>

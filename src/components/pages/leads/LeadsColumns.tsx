@@ -51,6 +51,7 @@ export function createLeadsColumns({
 			header: (
 				<input
 					type='checkbox'
+					aria-label='Select all'
 					className='w-5 h-5 rounded-md border border-[#E8E8E9] bg-white cursor-pointer accent-[#0098E8] no-row-click'
 					checked={allSelected}
 					onChange={onSelectAll}
@@ -60,6 +61,7 @@ export function createLeadsColumns({
 			render: (row) => (
 				<input
 					type='checkbox'
+					aria-label='Select row'
 					className='w-5 h-5 rounded-md border border-[#E8E8E9] bg-white cursor-pointer accent-[#0098E8] no-row-click'
 					checked={selectedIds.has(row.id)}
 					onChange={() => onSelectRow(row.id)}

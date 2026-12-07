@@ -42,7 +42,8 @@ export const heroApi = createApi({
   baseQuery: async () => ({ data: null }),
   tagTypes: ["Hero"],
   endpoints: (builder) => ({
-    getHeroSection: builder.query<HeroSection, void>({
+    // null means the section was never created (404), which is not a failed read (A-24).
+    getHeroSection: builder.query<HeroSection | null, void>({
       queryFn: async () => {
         try {
           const json = await fetchFromBackend<SectionSingleResponse>(
@@ -50,9 +51,11 @@ export const heroApi = createApi({
           );
           return { data: json.data };
         } catch (error) {
+          const status = (error as { status?: number } | null)?.status;
+          if (status === 404) return { data: null };
           return {
             error: {
-              status: 500,
+              status: status ?? 500,
               data:
                 error instanceof Error
                   ? error.message

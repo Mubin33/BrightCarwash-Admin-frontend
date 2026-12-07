@@ -2,10 +2,7 @@
 
 import { filterItemsByPermission } from "@/components/shared/Sidebar";
 import { NAVIGATION_CONFIG } from "@/configs/navigation.config";
-import {
-  clearTokens,
-  setTokens,
-} from "@/lib/auth-client";
+import { clearTokens, setAccessToken } from "@/lib/auth-client";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 import { resetAllApiCaches, useAppDispatch, useAppSelector } from "@/lib/store";
 import * as authService from "@/services/auth.service";
@@ -13,10 +10,14 @@ import {
   clearAuth,
   setUser,
 } from "@/store/slices/authSlice";
-import type { LoginCredentials, LoginResult, MfaChallengeData } from "@/types/auth";
+import type { LoginCredentials, LoginResult, MfaChallengeData, LoginResponse } from "@/types/auth";
 import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { toast } from "react-toastify";
+
+export type VerifyMfaResult = Extract<LoginResult, { success: true }> & {
+  recovery_codes_remaining?: number;
+};
 
 /**
  * Strict internal relative redirect validator (AUTH-013, A-H1).
@@ -71,8 +72,15 @@ export function useAuth() {
   const router = useRouter();
 
   const completeLogin = useCallback(
-    async (accessToken: string, refreshToken: string) => {
-      setTokens(accessToken, refreshToken);
+    async (accessTokenOrResponse: string | LoginResponse) => {
+      // Only the access token reaches the page, and only into memory. The BFF already stored
+      // the refresh token in an HttpOnly cookie (F-07).
+      const accessToken =
+        typeof accessTokenOrResponse === "string"
+          ? accessTokenOrResponse
+          : accessTokenOrResponse.authorization.access_token;
+
+      setAccessToken(accessToken);
       const profile = await authService.getProfile();
       dispatch(setUser(profile));
       toast.success("Login successful");
@@ -103,6 +111,7 @@ export function useAuth() {
             section.items,
             profile.permissions || [],
             profile.role,
+            profile.roles,
           ),
         })).filter((s) => s.items.length > 0);
         const firstItem = filteredSections[0]?.items[0];
@@ -118,24 +127,68 @@ export function useAuth() {
   const login = useCallback(
     async (credentials: LoginCredentials): Promise<LoginResult> => {
       try {
-        const response = await authService.login(credentials);
+        const response = await authService.login({
+          email: credentials.email.trim(),
+          password: credentials.password,
+        });
 
-        // Check if server issued a multi-factor authentication challenge (AU15, Issue #147)
-        if ("mfaRequired" in response && response.mfaRequired) {
-          // Invariant: Do not store tokens, do not fetch profile, nothing protected renders
+        // First sign-in of a staff member without an authenticator: enroll before any tokens
+        if ("mfa_enrollment_required" in response && response.mfa_enrollment_required) {
+          const enrollmentToken =
+            typeof response.enrollment_token === "string" ? response.enrollment_token : "";
+          if (!enrollmentToken) {
+            throw new Error("Unexpected login response format");
+          }
+          const challengeData: MfaChallengeData = {
+            mfaEnrollmentRequired: true,
+            skippable: response.skippable === true,
+            rememberDeviceAllowed: response.remember_device_allowed === true,
+            enrollmentToken,
+            enrollment_token: enrollmentToken,
+            method: "totp",
+            expires_in: response.expires_in,
+            message: response.message,
+          };
+          return {
+            success: false,
+            mfaEnrollmentRequired: true,
+            enrollmentToken,
+            skippable: challengeData.skippable,
+            rememberDeviceAllowed: challengeData.rememberDeviceAllowed,
+            expiresIn: challengeData.expires_in,
+            message: challengeData.message,
+            challenge: challengeData,
+          };
+        }
+
+        // Enrolled staff member: authenticator or recovery code step
+        if ("mfa_required" in response && response.mfa_required) {
+          const challengeToken =
+            typeof response.challenge_token === "string" ? response.challenge_token : "";
+          if (!challengeToken) {
+            throw new Error("Unexpected login response format");
+          }
+          const challengeData: MfaChallengeData = {
+            mfaRequired: true,
+            rememberDeviceAllowed: response.remember_device_allowed === true,
+            challengeToken,
+            challenge_token: challengeToken,
+            method: "totp",
+            expires_in: response.expires_in,
+            message: response.message,
+          };
           return {
             success: false,
             mfaRequired: true,
-            challenge: response,
+            challengeToken,
+            expiresIn: challengeData.expires_in,
+            message: challengeData.message,
+            challenge: challengeData,
           };
         }
-        
 
         if ("authorization" in response && response.authorization) {
-          const profile = await completeLogin(
-            response.authorization.access_token,
-            response.authorization.refresh_token,
-          );
+          const profile = await completeLogin(response.authorization.access_token);
           return { success: true, user: profile };
         }
 
@@ -153,10 +206,11 @@ export function useAuth() {
         }
         resetAllApiCaches(dispatch);
         dispatch(clearAuth());
-        const message =
-          error?.response?.data?.message ||
-          error?.message ||
-          "Login failed. Please check your credentials.";
+        const message = authService.isHardLocked(err)
+          ? authService.HARD_LOCKED_MESSAGE
+          : error?.response?.data?.message ||
+            error?.message ||
+            "Login failed. Please check your credentials.";
         toast.error(message);
         return { success: false, error: message };
       }
@@ -165,29 +219,38 @@ export function useAuth() {
   );
 
   const verifyMfa = useCallback(
-    async (challengeToken: string, code: string): Promise<LoginResult> => {
+    async (
+      challengeToken: string,
+      code: string,
+      rememberDevice = false,
+    ): Promise<VerifyMfaResult> => {
       try {
-        const response = await authService.verifyMfa({ challengeToken, code });
+        const response = await authService.verifyMfa(challengeToken, code, rememberDevice);
         if ("authorization" in response && response.authorization) {
-          const profile = await completeLogin(
-            response.authorization.access_token,
-            response.authorization.refresh_token,
-          );
-          return { success: true, user: profile };
+          if (
+            response.recovery_codes_remaining !== undefined &&
+            response.recovery_codes_remaining <= 3
+          ) {
+            toast.warning(
+              `You have ${response.recovery_codes_remaining} recovery ${
+                response.recovery_codes_remaining === 1 ? "code" : "codes"
+              } left. Ask an admin to reset your authenticator to get new ones.`,
+              { autoClose: 8000 }
+            );
+          }
+
+          const profile = await completeLogin(response.authorization.access_token);
+          return {
+            success: true,
+            user: profile,
+            recovery_codes_remaining: response.recovery_codes_remaining,
+          };
         }
         throw new Error("Invalid response from multi-factor verification");
       } catch (err) {
-        // Invariant: Do not set any session or token on failure; re-throw error for UI retry
-        const error = err as {
-          response?: { data?: { message?: string } };
-          message?: string;
-        };
         clearTokens();
-        const message =
-          error?.response?.data?.message ||
-          error?.message ||
-          "Verification failed. Please check your code.";
-        throw new Error(message);
+        // Preserve original Axios error so UI can inspect code, attempts_remaining, and retry_after
+        throw err;
       }
     },
     [completeLogin],
@@ -202,6 +265,21 @@ export function useAuth() {
     resetAllApiCaches(dispatch);
     dispatch(clearAuth());
   }, [dispatch]);
+
+  const startEnrollment = useCallback(async (token: string) => {
+    return authService.startEnrollment(token);
+  }, []);
+
+  const confirmEnrollment = useCallback(
+    async (token: string, code: string, rememberDevice = false) => {
+      return authService.confirmEnrollment(token, code, rememberDevice);
+    },
+    [],
+  );
+
+  const skipEnrollment = useCallback(async (token: string) => {
+    return authService.skipEnrollment(token);
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -239,5 +317,18 @@ export function useAuth() {
     }
   }, [dispatch, router]);
 
-  return { user, isAuthenticated, isLoading, login, verifyMfa, cancelMfa, logout };
+  return {
+    user,
+    isAuthenticated,
+    isLoading,
+    login,
+    completeLogin,
+    startEnrollment,
+    confirmEnrollment,
+    skipEnrollment,
+    verifyMfa,
+    verify2fa: verifyMfa,
+    cancelMfa,
+    logout,
+  };
 }

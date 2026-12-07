@@ -34,8 +34,8 @@ export function StageFilterButton({ color, label, visible, onToggle }: Props) {
                     className="h-2.5 w-2.5 rounded-full"
                     style={{ backgroundColor: color, opacity: visible ? 1 : 0.3 }}
                 />
-                <span className={visible ? '' : 'text-[#777980]'}>{label}</span>
-                <ChevronDown className={`h-4 w-4 text-[#777980] transition-transform ${open ? 'rotate-180' : ''}`} />
+                <span className={visible ? '' : 'text-muted'}>{label}</span>
+                <ChevronDown className={`h-4 w-4 text-muted transition-transform ${open ? 'rotate-180' : ''}`} />
             </button>
 
             {open && (

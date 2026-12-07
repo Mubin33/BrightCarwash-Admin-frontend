@@ -16,8 +16,12 @@ export function Pagination({
   currentPage,
   totalPages,
   onPageChange,
-      isLoading = false,
+  totalItems,
+  isLoading = false,
 }: PaginationProps) {
+  // Nothing to page through: hide the bar (the table shows its own empty state).
+  if (totalItems === 0) return null;
+
   const getPageNumbers = () => {
     const pages: (number | string)[] = [];
     if (totalPages <= 7) {
@@ -44,6 +48,7 @@ export function Pagination({
           variant="icon"
           onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1 || isLoading}
+          aria-label="Previous page"
           className="flex p-1.5 items-center rounded-md border border-[#DFE1E7] bg-white disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <ChevronLeft size={16} className="text-[#A5A5AB]" />
@@ -79,6 +84,7 @@ export function Pagination({
           variant="icon"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages || isLoading}
+          aria-label="Next page"
           className="flex p-1.5 items-center rounded-md border border-[#DFE1E7] bg-white disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <ChevronRight size={16} className="text-[#1B1B1B]" />

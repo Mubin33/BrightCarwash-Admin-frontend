@@ -6,7 +6,6 @@ import { PriorityBadge } from "@/lib/priority-utils";
 import type { LeadDetail } from "@/types/lead-detail";
 import { formatStandardDate } from "@/lib/date-utils";
 import { StageDropdown, type StageOption } from "@/components/ui/StageDropdown";
-import { DepositDropdown } from "@/components/ui/DepositDropdown";
 import { getStages } from "@/services/stage.service";
 import { mapStagesToOptions } from "@/lib/stage-utils";
 import { updateLeadDetails } from "@/services/lead-detail.service";
@@ -25,7 +24,6 @@ export function LeadInfoCard({
 	stages,
 	onStageChange,
 	onStageCreated,
-	onDepositStatusChange,
 }: LeadInfoCardProps) {
 	const [internalStages, setInternalStages] = useState<StageOption[]>([]);
 	const [optimisticStage, setOptimisticStage] = useState<string | null>(null);
@@ -38,15 +36,7 @@ export function LeadInfoCard({
 
 	const currentStage = optimisticStage ?? lead.stage;
 
-	const [optimisticDeposit, setOptimisticDeposit] = useState<string | null>(null);
-	const [prevDeposit, setPrevDeposit] = useState(lead.depositStatus);
-
-	if (prevDeposit !== lead.depositStatus) {
-		setPrevDeposit(lead.depositStatus);
-		setOptimisticDeposit(null);
-	}
-
-	const currentDepositStatus = optimisticDeposit ?? (lead.depositStatus || "NONE");
+	const currentDepositStatus = lead.depositStatus || "NONE";
 
 	useEffect(() => {
 		if (!stages || stages.length === 0) {
@@ -70,21 +60,6 @@ export function LeadInfoCard({
 			}
 		} catch {
 			setOptimisticStage(prev);
-		}
-	};
-
-	const handleDepositSelect = async (newStatus: string) => {
-		const prev = currentDepositStatus;
-		setOptimisticDeposit(newStatus);
-		try {
-			if (onDepositStatusChange) {
-				await onDepositStatusChange(newStatus);
-			} else {
-				await updateLeadDetails(lead.id, { deposit_status: newStatus });
-				toast.success(`Deposit status updated to ${newStatus}`);
-			}
-		} catch {
-			setOptimisticDeposit(prev);
 		}
 	};
 
@@ -129,37 +104,37 @@ export function LeadInfoCard({
 
 			<div className="grid grid-cols-2 gap-4 w-full">
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Name</span>
+					<span className="text-xs text-muted font-inter">Name</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.name}</span>
 				</div>
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Email</span>
+					<span className="text-xs text-muted font-inter">Email</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.email}</span>
 				</div>
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Phone</span>
+					<span className="text-xs text-muted font-inter">Phone</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.phone}</span>
 				</div>
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Source</span>
+					<span className="text-xs text-muted font-inter">Source</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.source}</span>
 				</div>
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Service</span>
+					<span className="text-xs text-muted font-inter">Service</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.service}</span>
 				</div>
 				{/* <div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Vehicle</span>
+					<span className="text-xs text-muted font-inter">Vehicle</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.vehicle}</span>
 				</div> */}
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Deposit Status</span>
+					<span className="text-xs text-muted font-inter">Deposit Status</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium capitalize">
 						{currentDepositStatus?.toLowerCase() || "none"}
 					</span>
 				</div>
 				<div className="flex flex-col gap-1">
-					<span className="text-xs text-[#777980] font-inter">Date</span>
+					<span className="text-xs text-muted font-inter">Date</span>
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{formatStandardDate(lead.date)}</span>
 				</div>
 			</div>
@@ -167,11 +142,11 @@ export function LeadInfoCard({
 			{/* ✅ Assigned To - Always visible */}
 			<div className="flex items-center gap-2 mt-2 pt-4 border-t border-[#DFE1E7] w-full">
 				<Icon name="staffs" width={16} height={16} color="#777980" />
-				<span className="text-sm text-[#777980] font-inter">Assigned to:</span>
+				<span className="text-sm text-muted font-inter">Assigned to:</span>
 				{lead.assignedToName ? (
 					<span className="text-sm text-[#1B1B1B] font-inter font-medium">{lead.assignedToName}</span>
 				) : (
-					<span className="text-sm text-[#A5A5AB] font-inter italic">No member assigned</span>
+					<span className="text-sm text-[#6B6D75] font-inter italic">No member assigned</span>
 				)}
 			</div>
 		</div>

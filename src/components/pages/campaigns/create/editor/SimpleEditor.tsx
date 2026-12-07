@@ -131,7 +131,7 @@ export function SimpleEditor() {
 		<div className="flex flex-col gap-4 self-stretch">
 			<div className="flex justify-between items-center self-stretch">
 				<div className="flex items-center gap-3">
-					<Link href={`/campaigns/create?step=3`} className="flex items-center text-[#777980] hover:text-[#1B1B1B] transition-colors">
+					<Link href={`/campaigns/create?step=3`} className="flex items-center text-muted hover:text-[#1B1B1B] transition-colors">
 						<ChevronLeft size={20} />
 					</Link>
 					<span className="text-[#1B1B1B] font-inter text-lg font-semibold">

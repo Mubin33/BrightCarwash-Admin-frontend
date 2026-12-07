@@ -73,7 +73,7 @@ export function HeroBackgroundImageDropzone({
                     <div className='flex flex-col items-center gap-3'>
                         <Icon name='upload' width={48} height={48} color='#A5A5AB' />
                         <div className='text-center'>
-                            <p className='text-[#777980] text-sm font-medium'>
+                            <p className='text-muted text-sm font-medium'>
                                 Drop your image here, or click to browse
                             </p>
                             <p className='text-[#A5A5AB] text-xs mt-1'>
@@ -96,7 +96,7 @@ export function HeroBackgroundImageDropzone({
                 <div className='flex justify-end gap-2'>
                     <Button
                         variant='outline'
-                        className='w-auto! py-2.5 px-4 text-[#777980]'
+                        className='w-auto! py-2.5 px-4 text-muted'
                         onClick={onCancel}
                         disabled={isLoading}
                     >

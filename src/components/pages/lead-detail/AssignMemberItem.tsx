@@ -6,8 +6,8 @@ import type { TeamMember } from "@/types/team";
 const roleStyles: Record<string, string> = {
     Admin: "bg-[#FFE6E6] text-[#FF4345]",
     Manager: "bg-[#DCF7EA] text-[#006F1F]",
-    Staff: "bg-[#FFF7E6] text-[#FFAF00]",
-    "View Only": "bg-[#F8FAFB] text-[#777980]",
+    Staff: "bg-[#FFF7E6] text-[#8A5A00]",
+    "View Only": "bg-[#F8FAFB] text-muted",
 };
 
 interface AssignMemberItemProps {

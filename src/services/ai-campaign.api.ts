@@ -1,3 +1,4 @@
+import { apiErrorText } from "@/lib/api-error";
 import axiosInstance from "@/lib/axios-instance";
 import type {
   Campaign,
@@ -81,10 +82,7 @@ export const aiCampaignApi = createApi({
           return {
             error: {
               status: "FETCH_ERROR",
-              error:
-                error instanceof Error
-                  ? error.message
-                  : "Unable to create campaign",
+              error: apiErrorText(error, "Unable to create campaign"),
             },
           };
         }

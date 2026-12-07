@@ -250,6 +250,7 @@ export default function Queries() {
           <button
             type="button"
             onClick={handleSearchSubmit}
+            aria-label="Search"
             className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] text-white hover:bg-[#0088D8] transition-colors"
           >
             <Search size={16} />
@@ -319,7 +320,7 @@ export default function Queries() {
               <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
                 Delete Query
               </span>
-              <p className="text-[#777980] font-inter text-xs">
+              <p className="text-muted font-inter text-xs">
                 Confirm query deletion
               </p>
             </div>
@@ -344,7 +345,7 @@ export default function Queries() {
                   </span>
                 )}
               </div>
-              <div className="flex flex-col gap-1 text-[#777980] text-[12px]">
+              <div className="flex flex-col gap-1 text-muted text-[12px]">
                 {queryToDelete.email && (
                   <div className="flex items-center gap-1.5 truncate">
                     <span className="text-[#98A2B3]">Email:</span>

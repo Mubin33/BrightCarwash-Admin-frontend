@@ -14,7 +14,7 @@ export default function NotFound() {
         <h1 className="text-2xl font-bold text-[#1B1B1B] mb-2 font-inter">
           Page Not Found
         </h1>
-        <p className="text-sm text-[#777980] mb-6 font-inter leading-relaxed">
+        <p className="text-sm text-muted mb-6 font-inter leading-relaxed">
           The page you are looking for might have been removed, had its name changed, or is temporarily unavailable.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">

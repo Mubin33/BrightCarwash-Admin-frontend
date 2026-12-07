@@ -105,7 +105,7 @@ export function GalleryContent() {
 
     if (!canRead) {
         return (
-            <div className="flex items-center justify-center py-12 text-[#777980] font-inter">
+            <div className="flex items-center justify-center py-12 text-muted font-inter">
                 You do not have permission to view the gallery.
             </div>
         );

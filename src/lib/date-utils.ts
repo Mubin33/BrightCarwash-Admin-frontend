@@ -144,86 +144,50 @@ export function formatBusinessDate(
 }
 
 /**
- * Computes business report date ranges anchored to the business time zone (Central Time).
- * Ensures identical bounds for viewers regardless of their local browser timezone (e.g. Chicago vs Dhaka).
+ * Computes business report date ranges as plain calendar dates (YYYY-MM-DD) in the business time
+ * zone (Central Time), so every viewer gets the same bounds whatever their browser's time zone
+ * (e.g. Chicago vs Dhaka).
+ *
+ * The report endpoints read a date-only startDate as the Central start of that day and a date-only
+ * endDate as its last millisecond (backend DateHelper.parseStartDate / parseEndDate). Sending the
+ * dates alone lets the server apply the right offset on daylight saving change days; a fixed
+ * offset taken at another hour of the day starts the range an hour off on those days (A-29).
  */
-export function getTimezoneOffsetString(
-  date: Date,
-  timeZone: string = BUSINESS_TIMEZONE,
-): string {
-  try {
-    const formatter = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      timeZoneName: "longOffset",
-    });
-    const parts = formatter.formatToParts(date);
-    const tzPart = parts.find((p) => p.type === "timeZoneName");
-    if (tzPart && tzPart.value.startsWith("GMT")) {
-      return tzPart.value.replace("GMT", "");
-    }
-  } catch {}
-  return "-05:00";
-}
-
 export function getBusinessReportDateRange(
   period: string,
   now: Date = new Date(),
   timeZone: string = BUSINESS_TIMEZONE,
 ): { startDate: string; endDate: string } {
   const { year, month, day } = getZonedDateParts(now, timeZone);
-  const todayStr = formatYMD(year, month, day);
-  const endOffset = getTimezoneOffsetString(now, timeZone);
+  const endDate = formatYMD(year, month, day);
 
   if (period === "thisMonth") {
-    const startDateStr = formatYMD(year, month, 1);
-    const startOffset = getTimezoneOffsetString(
-      new Date(Date.UTC(year, month - 1, 1, 12)),
-      timeZone,
-    );
-    return {
-      startDate: `${startDateStr}T00:00:00${startOffset}`,
-      endDate: `${todayStr}T23:59:59${endOffset}`,
-    };
+    return { startDate: formatYMD(year, month, 1), endDate };
   }
 
+  // Calendar arithmetic on a UTC date, so neither the viewer's zone nor DST shifts the day.
   if (period === "last30days") {
     const anchor = new Date(Date.UTC(year, month - 1, day, 12));
     anchor.setUTCDate(anchor.getUTCDate() - 30);
-    const startDateStr = formatYMD(
+    const startDate = formatYMD(
       anchor.getUTCFullYear(),
       anchor.getUTCMonth() + 1,
       anchor.getUTCDate(),
     );
-    const startOffset = getTimezoneOffsetString(anchor, timeZone);
-    return {
-      startDate: `${startDateStr}T00:00:00${startOffset}`,
-      endDate: `${todayStr}T23:59:59${endOffset}`,
-    };
+    return { startDate, endDate };
   }
 
   if (period === "last6months") {
     const anchor = new Date(Date.UTC(year, month - 1, day, 12));
     anchor.setUTCMonth(anchor.getUTCMonth() - 6);
-    const startDateStr = formatYMD(
+    const startDate = formatYMD(
       anchor.getUTCFullYear(),
       anchor.getUTCMonth() + 1,
       anchor.getUTCDate(),
     );
-    const startOffset = getTimezoneOffsetString(anchor, timeZone);
-    return {
-      startDate: `${startDateStr}T00:00:00${startOffset}`,
-      endDate: `${todayStr}T23:59:59${endOffset}`,
-    };
+    return { startDate, endDate };
   }
 
   // thisYear default
-  const startDateStr = formatYMD(year, 1, 1);
-  const startOffset = getTimezoneOffsetString(
-    new Date(Date.UTC(year, 0, 1, 12)),
-    timeZone,
-  );
-  return {
-    startDate: `${startDateStr}T00:00:00${startOffset}`,
-    endDate: `${todayStr}T23:59:59${endOffset}`,
-  };
+  return { startDate: formatYMD(year, 1, 1), endDate };
 }

@@ -6,6 +6,15 @@ import { useEffect } from "react";
 import { FilterDropdown } from "@/components/ui/FilterDropdown";
 import { toast } from "react-toastify";
 
+// Same fallback as the Queries table row: an empty or unparsable date shows as-is instead of throwing.
+function formatQueryDate(date: string): string {
+  try {
+    return format(new Date(date), "d MMM, yyyy");
+  } catch {
+    return date || "";
+  }
+}
+
 interface QueryDetailPanelProps {
   isOpen: boolean;
   onClose: () => void;
@@ -102,14 +111,14 @@ export default function QueryDetailPanel({
             onClick={onClose}
             className="p-1 rounded-full hover:bg-[#F5F5F5] transition-colors duration-200 border border-[#777980]"
           >
-            <X className="text-[#777980]" />
+            <X className="text-muted" />
           </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6">
           <div className="space-y-5">
             <div>
-              <p className="text-sm lg:text-base text-[#777980] mb-3">
+              <p className="text-sm lg:text-base text-muted mb-3">
                 Full Name
               </p>
               <p className="text-base lg:text-lg font-medium text-[#0B1220]">
@@ -117,14 +126,14 @@ export default function QueryDetailPanel({
               </p>
             </div>
             <div>
-              <p className="text-sm lg:text-base text-[#777980] mb-2">Date</p>
+              <p className="text-sm lg:text-base text-muted mb-2">Date</p>
               <p className="text-base lg:text-lg font-medium text-[#0B1220]">
-                {format(new Date(data.date), "d MMM, yyyy")}
+                {formatQueryDate(data.date)}
               </p>
             </div>
 
             <div>
-              <p className="text-sm lg:text-base text-[#777980] mb-2">
+              <p className="text-sm lg:text-base text-muted mb-2">
                 Email Address
               </p>
               <div className="flex items-center gap-2 justify-between">
@@ -138,7 +147,7 @@ export default function QueryDetailPanel({
               </div>
             </div>
             <div>
-              <p className="text-sm lg:text-base text-[#777980] mb-2">
+              <p className="text-sm lg:text-base text-muted mb-2">
                 Phone Number
               </p>
               <div className="flex items-center gap-2 justify-between">
@@ -154,7 +163,7 @@ export default function QueryDetailPanel({
 
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-sm lg:text-base text-[#777980] mb-2">
+                <p className="text-sm lg:text-base text-muted mb-2">
                   Vehicle
                 </p>
                 <p className="text-base font-medium text-[#0B1220]">
@@ -163,7 +172,7 @@ export default function QueryDetailPanel({
               </div>
 
               <div className="mb-6">
-                <p className="text-sm lg:text-base text-[#777980] mb-2">
+                <p className="text-sm lg:text-base text-muted mb-2">
                   Status
                 </p>
                 <FilterDropdown
@@ -183,7 +192,7 @@ export default function QueryDetailPanel({
 
             {data.message && (
               <div className="mt-4 pt-4 border-t border-[#E8E8E9]">
-                <p className="text-sm text-[#777980] mb-2">Message</p>
+                <p className="text-sm text-muted mb-2">Message</p>
                 <p className="text-base lg:text-lg text-[#0B1220] bg-[#F8F9FA] p-4 rounded-lg">
                   {data.message}
                 </p>

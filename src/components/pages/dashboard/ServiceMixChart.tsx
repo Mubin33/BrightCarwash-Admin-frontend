@@ -8,6 +8,12 @@ interface Props {
   data: ServiceMixItem[];
 }
 
+const CENTER_LABEL_MAX = 12;
+
+function truncate(text: string, max: number): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 const donutColors = ['#0098E8', '#B23730', '#777980', '#1B1B1B', '#DFE1E7'];
 
 export function ServiceMixChart({ data }: Props) {
@@ -25,6 +31,13 @@ export function ServiceMixChart({ data }: Props) {
             size: '55%',
             labels: {
               show: true,
+              // Long names are truncated so they stay inside the hole; the tooltip shows the full name
+              name: {
+                show: true,
+                fontSize: '12px',
+                formatter: (val: string) => truncate(String(val), CENTER_LABEL_MAX),
+              },
+              value: { show: true, fontSize: '16px' },
               total: {
                 show: true,
                 label: 'Services',
@@ -95,10 +108,13 @@ export function ServiceMixChart({ data }: Props) {
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: donutColors[idx % donutColors.length] }}
                 />
-                <span className="text-[#1B1B1B] truncate max-w-[100px] lg:max-w-[120px]">
+                <span
+                  title={item.name}
+                  className="text-[#1B1B1B] truncate max-w-[100px] lg:max-w-[120px]"
+                >
                   {item.name}
                 </span>
-                <span className="text-[#777980] font-medium tabular-nums">
+                <span className="text-muted font-medium tabular-nums">
                   {item.percentage}%
                 </span>
               </div>

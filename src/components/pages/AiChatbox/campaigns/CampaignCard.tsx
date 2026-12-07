@@ -2,7 +2,7 @@
 
 import { Campaign } from "@/types/ai-campaign";
 import { CalendarCheck, Eye, Trash2 } from "lucide-react";
-import Image from "next/image";
+import { ImageWithFallback } from "@/components/ui/ImageWithFallback";
 
 interface CampaignCardProps {
   campaign: Campaign;
@@ -33,19 +33,16 @@ export function CampaignCard({
     <div className="w-full p-4 bg-gray-50 rounded-lg outline outline-1 outline-offset-[-1px] outline-zinc-200 flex flex-col justify-start items-start gap-4">
       <div className="self-stretch flex flex-col justify-start items-start gap-4">
         <div className="w-full h-44 p-3 rounded-lg relative overflow-hidden bg-gray-100">
-          {campaign.image ? (
-            <Image
-              src={campaign.image}
-              alt={campaign.title}
-              unoptimized
-              fill
-              className="w-full h-full object-cover rounded-lg"
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
-              No image
-            </div>
-          )}
+          <ImageWithFallback
+            src={campaign.image}
+            alt={campaign.title}
+            className="absolute inset-0 w-full h-full object-cover rounded-lg"
+            fallback={
+              <div className="w-full h-full flex items-center justify-center text-gray-400 text-sm">
+                No image
+              </div>
+            }
+          />
           <div className="absolute top-3 right-3 flex items-center gap-1.5">
             <button
               type="button"

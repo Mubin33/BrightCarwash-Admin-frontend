@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { useCreateFAQMutation, useUpdateFAQMutation } from '@/services/faq.api';
@@ -48,6 +48,13 @@ export function FAQModal({ isOpen, onClose, faq, onSuccess }: FAQModalProps) {
         }
     }, [isOpen]);
 
+    const handleClose = useCallback(() => {
+        setIsVisible(false);
+        setTimeout(() => {
+            onClose();
+        }, 300); // Wait for animation to complete
+    }, [onClose]);
+
     // Handle click outside to close
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -60,14 +67,7 @@ export function FAQModal({ isOpen, onClose, faq, onSuccess }: FAQModalProps) {
             document.addEventListener('mousedown', handleClickOutside);
         }
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen]);
-
-    const handleClose = () => {
-        setIsVisible(false);
-        setTimeout(() => {
-            onClose();
-        }, 300); // Wait for animation to complete
-    };
+    }, [isOpen, handleClose]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -144,7 +144,7 @@ export function FAQModal({ isOpen, onClose, faq, onSuccess }: FAQModalProps) {
                     <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-4 py-4">
                         {/* Question */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">
                                 Question
                             </label>
                             <div className="flex items-center justify-between p-4 bg-[#F8FAFB] rounded-lg border border-[#DFE1E7]">
@@ -160,7 +160,7 @@ export function FAQModal({ isOpen, onClose, faq, onSuccess }: FAQModalProps) {
 
                         {/* Answer */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">
                                 Answer
                             </label>
                             <div className="flex items-start p-4 bg-[#F8FAFB] rounded-lg border border-[#DFE1E7] min-h-30">
@@ -176,7 +176,7 @@ export function FAQModal({ isOpen, onClose, faq, onSuccess }: FAQModalProps) {
 
                         {/* Status */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-[130%]">
+                            <label className="text-muted font-inter text-base font-normal leading-[130%]">
                                 Status
                             </label>
                             <div className="flex items-center gap-2">

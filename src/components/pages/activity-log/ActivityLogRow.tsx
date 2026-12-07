@@ -12,15 +12,19 @@ const actionColors: Record<string, string> = {
   update: "text-[#0098E8]",
   delete: "text-[#FF4345]",
   invite: "text-[#FFAF00]",
-  read: "text-[#777980]",
+  read: "text-muted",
+  get: "text-[#0098E8]",
+  get_section: "text-[#0098E8]",
 };
 
 const entityColors: Record<string, string> = {
   lead: "bg-[#EBF5FF] text-[#0098E8]",
   staff: "bg-[#DCF7EA] text-[#006F1F]",
-  stage: "bg-[#FFF7E6] text-[#FFAF00]",
+  stage: "bg-[#FFF7E6] text-[#8A5A00]",
   campaign: "bg-[#F3E8FF] text-[#7C3AED]",
   role: "bg-[#FFE6E6] text-[#FF4345]",
+  section: "bg-[#EBF5FF] text-[#0098E8]",
+  "activity-log": "bg-[#F0FDF4] text-[#16A34A]",
 };
 
 export function ActivityLogRow({ log }: ActivityLogRowProps) {
@@ -40,7 +44,7 @@ export function ActivityLogRow({ log }: ActivityLogRowProps) {
       {/* User */}
       <td className="py-3 px-4">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F1F1F1] flex items-center justify-center text-[#777980] text-sm font-medium">
+          <div className="w-8 h-8 rounded-full overflow-hidden bg-[#F1F1F1] flex items-center justify-center text-muted text-sm font-medium">
             {userAvatar ? (
               <img
                 src={userAvatar}
@@ -65,13 +69,13 @@ export function ActivityLogRow({ log }: ActivityLogRowProps) {
           </span>
           <div className="flex items-center gap-2">
             <span
-              className={`text-xs font-medium capitalize ${actionColors[log.action] || "text-[#777980]"}`}
+              className={`text-xs font-medium capitalize ${actionColors[log.action] || "text-muted"}`}
             >
               {log.action}
             </span>
-            <span className="text-[#777980] text-xs">•</span>
+            <span className="text-muted text-xs">•</span>
             <span
-              className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${entityColors[log.entity] || "bg-[#F8FAFB] text-[#777980]"}`}
+              className={`inline-flex px-2 py-0.5 rounded text-xs font-medium ${entityColors[log.entity] || "bg-[#F8FAFB] text-muted"}`}
             >
               {log.entity}
             </span>
@@ -80,7 +84,7 @@ export function ActivityLogRow({ log }: ActivityLogRowProps) {
       </td>
 
       {/* Time */}
-      <td className="py-3 px-4 text-[#777980] font-inter text-sm whitespace-nowrap">
+      <td className="py-3 px-4 text-muted font-inter text-sm whitespace-nowrap">
         {timeAgo}
       </td>
     </tr>

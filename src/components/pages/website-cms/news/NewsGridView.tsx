@@ -3,7 +3,7 @@
 import { Icon } from '@/components/ui/Icon';
 import type { NewsItem } from '@/types/news';
 import type { Category } from '@/types/news';
-import Image from 'next/image';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 
 interface NewsGridViewProps {
     items: NewsItem[];
@@ -20,7 +20,7 @@ export function NewsGridView({ items, categories, onEdit, onDelete }: NewsGridVi
 
     if (items.length === 0) {
         return (
-            <div className="flex items-center justify-center py-12 text-[#777980] font-inter text-sm">
+            <div className="flex items-center justify-center py-12 text-muted font-inter text-sm">
                 No posts found. Create your first blog post!
             </div>
         );
@@ -35,22 +35,19 @@ export function NewsGridView({ items, categories, onEdit, onDelete }: NewsGridVi
                     onClick={() => onEdit(item)}
                 >
                     <div className="relative h-44 overflow-hidden bg-[#F1F1F1]">
-                        {item.image_url ? (
-                            <Image
-                                src={item.image_url}
-                                alt={item.title}
-                                fill
-                                unoptimized
-                                className="object-cover object-top"
-                            />
-                        ) : (
-                            <div className="w-full h-full flex items-center justify-center text-[#A5A5AB]">
-                                No image
-                            </div>
-                        )}
+                        <ImageWithFallback
+                            src={item.image_url}
+                            alt={item.title}
+                            className="absolute inset-0 w-full h-full object-cover object-top"
+                            fallback={
+                                <div className="w-full h-full flex items-center justify-center text-[#A5A5AB]">
+                                    No image
+                                </div>
+                            }
+                        />
                         <div className="absolute top-3 left-3">
                             <span
-                                className={`px-3 py-1.5 rounded bg-white text-sm font-inter leading-5 ${item.is_published ? 'text-[#006F1F]' : 'text-[#777980]'
+                                className={`px-3 py-1.5 rounded bg-white text-sm font-inter leading-5 ${item.is_published ? 'text-[#006F1F]' : 'text-muted'
                                     }`}
                             >
                                 {item.is_published ? 'Published' : 'Draft'}

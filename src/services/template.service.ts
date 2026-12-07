@@ -6,7 +6,6 @@ function delay(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-
 function transformTemplate(apiTemplate: Template): Template {
 	let htmlContent = apiTemplate.emailBody?.htmlContent || '';
 
@@ -29,9 +28,9 @@ export async function getSavedTemplates(): Promise<Template[]> {
 	if (process.env.NODE_ENV !== "production" && (APP_CONFIG.MOCK_MODE || APP_CONFIG.DASHBOARD_MOCK)) {
 		await delay(APP_CONFIG.MOCK_DELAY_MS);
 		const { mockSavedTemplates } = await import('@/mocks/template.mock');
-		const stored = typeof window !== 'undefined' ? JSON.parse(localStorage.getItem('savedTemplates') || '[]') : [];
-		return [...mockSavedTemplates, ...stored];
+		return [...mockSavedTemplates];
 	}
+	// Templates live on the server only (F-15): never cached in or read from browser storage.
 	try {
 		const { data } = await axiosInstance.get<{
 			success: boolean;

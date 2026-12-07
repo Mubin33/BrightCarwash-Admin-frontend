@@ -38,9 +38,14 @@ export default function ChatWindow({
     router.push("/marketing/email-list/create");
   };
 
-  const copyEmail = () => {
-    navigator.clipboard.writeText(user?.email || "");
-    toast.success("Email copied to clipboard");
+  const copyEmail = async () => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(user?.email || "");
+      toast.success("Email copied to clipboard");
+    } catch {
+      toast.error("Could not copy the email. Select it and copy it by hand.");
+    }
   };
   return (
     <div className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-[#DFE1E7] bg-white">

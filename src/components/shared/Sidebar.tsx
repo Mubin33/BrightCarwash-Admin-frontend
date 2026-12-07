@@ -4,9 +4,8 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { NAVIGATION_CONFIG } from "@/configs/navigation.config";
 import { useAuth } from "@/hooks/useAuth";
-import { hasPermission, PERMISSIONS } from "@/lib/permissions";
+import { hasPermission } from "@/lib/permissions";
 import type { RootState } from "@/lib/store";
-import { useGetBusinessProfileQuery } from "@/services/settings.api";
 import type { NavItem, SidebarProps } from "@/types/navigation";
 import { ChevronDown } from "lucide-react";
 import Image from "next/image";
@@ -15,21 +14,19 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 
-const STORAGE_URL = process.env.NEXT_PUBLIC_STORAGE_URL;
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "");
-
 export function filterItemsByPermission(
   items: NavItem[],
   userPermissions: string[],
   userRole?: string,
+  // Secondary roles: hasPermission (and PermissionGuard) check these too, so the menu must as well.
+  userRoles?: string[],
 ): NavItem[] {
   return items
     .map((item) => {
       if (item.subItems) {
         return {
           ...item,
-          subItems: filterItemsByPermission(item.subItems, userPermissions, userRole),
+          subItems: filterItemsByPermission(item.subItems, userPermissions, userRole, userRoles),
         };
       }
       return item;
@@ -41,7 +38,7 @@ export function filterItemsByPermission(
       }
       if (
         item.permission &&
-        !hasPermission({ permissions: userPermissions, role: userRole }, item.permission)
+        !hasPermission({ permissions: userPermissions, role: userRole, roles: userRoles }, item.permission)
       ) {
         return false;
       }
@@ -98,7 +95,6 @@ function SidebarNavSkeleton() {
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pathname = usePathname();
   const { logout } = useAuth();
-  const [logoError, setLogoError] = useState(false);
   const user = useSelector((state: RootState) => state.auth.user);
   const isLoading = useSelector((state: RootState) => state.auth.isLoading);
   const userPermissions = user?.permissions || [];
@@ -146,12 +142,9 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     });
   }, [pathname]);
 
-  const { data: businessProfile } = useGetBusinessProfileQuery();
-  const businessLogo = businessProfile?.logo;
-
   const filteredConfig = NAVIGATION_CONFIG.map((section) => ({
     ...section,
-    items: filterItemsByPermission(section.items, userPermissions, user?.role),
+    items: filterItemsByPermission(section.items, userPermissions, user?.role, user?.roles),
   })).filter((section) => section.items.length > 0);
 
   function isActive(href: string): boolean {
@@ -185,41 +178,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
       return next;
     });
   };
-
-  const getLogoUrl = () => {
-    if (!businessLogo) {
-      return null;
-    }
-    if (
-      businessLogo.startsWith("http://") ||
-      businessLogo.startsWith("https://")
-    ) {
-      return businessLogo;
-    }
-
-    if (businessLogo.includes("/public/storage")) {
-      const base = API_BASE_URL?.replace("/api", "") || "";
-      return `${base}${businessLogo}`;
-    }
-
-    if (!STORAGE_URL) {
-      return null;
-    }
-
-    const logoPath = businessLogo.startsWith("/")
-      ? businessLogo
-      : `/${businessLogo}`;
-    const fullUrl = `${STORAGE_URL}${logoPath}`;
-    return fullUrl;
-  };
-
-  const logoUrl = getLogoUrl();
-
-  const homeHref =
-    filteredConfig[0]?.items[0]?.href ||
-    (hasPermission(user, [PERMISSIONS.dashboard.view, "dashboard:*"])
-      ? "/dashboard"
-      : "#");
 
   return (
     <>
@@ -280,7 +238,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   key={section.title}
                   className="flex flex-col items-start gap-2 sm:gap-3 self-stretch"
                 >
-                  <span className="text-[#777980] font-geist text-[10px] sm:text-xs font-medium leading-[140%] tracking-[0.06px] uppercase px-1">
+                  <span className="text-muted-on-dark font-geist text-[10px] sm:text-xs font-medium leading-[140%] tracking-[0.06px] uppercase px-1">
                     {section.title}
                   </span>
                   <div className="flex flex-col items-start gap-0.5 sm:gap-1 self-stretch">
@@ -411,7 +369,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         <Button
           variant="sidebar"
           onClick={logout}
-          className="flex mr-4 py-2.5 sm:py-3.5 px-3 sm:px-4 items-center gap-2 sm:gap-3 self-stretch rounded-lg bg-[#FFE6E6] border-none text-[#FF4345] font-inter text-sm sm:text-base font-normal leading-[124%] tracking-[0.08px] cursor-pointer shrink-0 mt-4"
+          className="flex mr-4 py-2.5 sm:py-3.5 px-3 sm:px-4 items-center gap-2 sm:gap-3 self-stretch rounded-lg bg-[#FFE6E6] border-none text-[#C62828] font-inter text-sm sm:text-base font-normal leading-[124%] tracking-[0.08px] cursor-pointer shrink-0 mt-4"
         >
           <Icon
             name="logout"

@@ -1,71 +1,53 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import type { Campaign, CampaignType, CampaignStatus } from "@/types/campaign";
-import { CHANNEL_TO_TYPE } from "@/types/campaign";
+import { useState, useEffect } from "react";
+import type { CampaignType, CampaignStatus, CampaignListQuery } from "@/types/campaign";
+import { CAMPAIGN_PAGE_SIZE } from "@/services/campaign.api";
 
-export function useCampaignFilters(campaigns: Campaign[]) {
+export const CAMPAIGN_SEARCH_DEBOUNCE_MS = 350;
 
+/**
+ * State of the campaign list: page, search and status. The server applies all three
+ * (A-4); filtering only the rows already loaded hid every campaign after the first page.
+ */
+export function useCampaignFilters() {
 	const [searchQuery, setSearchQuery] = useState("");
+	const [debouncedSearch, setDebouncedSearch] = useState("");
 	const [typeFilter, setTypeFilter] = useState<CampaignType>("All Campaign");
 	const [statusFilter, setStatusFilter] = useState<CampaignStatus | "All">("All");
+	const [page, setPage] = useState(1);
 
+	useEffect(() => {
+		const timer = setTimeout(() => setDebouncedSearch(searchQuery), CAMPAIGN_SEARCH_DEBOUNCE_MS);
+		return () => clearTimeout(timer);
+	}, [searchQuery]);
 
-	const filtered = useMemo(
-		() => {
-			// console.log("Filtering campaigns:", campaigns.length);
-			return campaigns.filter((campaign) => {
-				// Search
-				if (searchQuery) {
-					const q = searchQuery.toLowerCase();
-					const match =
-						campaign.name.toLowerCase().includes(q) ||
-						campaign.emailConfig.subject.toLowerCase().includes(q);
-					if (!match) return false;
-				}
+	const search = debouncedSearch.trim();
 
-				// Type
-				if (typeFilter !== "All Campaign") {
-					const displayType = CHANNEL_TO_TYPE[campaign.channelType];
-					if (displayType !== typeFilter) return false;
-				}
+	// A new search or status starts again from the first page (state adjustment during render).
+	const filterKey = `${search}|${statusFilter}`;
+	const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
+	if (filterKey !== prevFilterKey) {
+		setPrevFilterKey(filterKey);
+		setPage(1);
+	}
 
-				// Status
-				if (statusFilter !== "All" && campaign.status !== statusFilter) {
-					return false;
-				}
-
-				return true;
-			});
-		},
-		[campaigns, searchQuery, typeFilter, statusFilter]
-	);
-
-	const setSearchQueryMemo = useCallback((value: string) => {
-		// console.log("Set search query:", value);
-		setSearchQuery(value);
-	}, []);
-
-	const setTypeFilterMemo = useCallback((value: CampaignType) => {
-		// console.log("Set type filter:", value);
-		setTypeFilter(value);
-	}, []);
-
-	const setStatusFilterMemo = useCallback(
-		(value: CampaignStatus | "All") => {
-			// console.log("Set status filter:", value);
-			setStatusFilter(value);
-		},
-		[]
-	);
+	const query: CampaignListQuery = {
+		page,
+		limit: CAMPAIGN_PAGE_SIZE,
+		search: search || undefined,
+		status: statusFilter === "All" ? undefined : statusFilter,
+	};
 
 	return {
 		searchQuery,
-		setSearchQuery: setSearchQueryMemo,
+		setSearchQuery,
 		typeFilter,
-		setTypeFilter: setTypeFilterMemo,
+		setTypeFilter,
 		statusFilter,
-		setStatusFilter: setStatusFilterMemo,
-		filtered,
+		setStatusFilter,
+		page,
+		setPage,
+		query,
 	};
 }

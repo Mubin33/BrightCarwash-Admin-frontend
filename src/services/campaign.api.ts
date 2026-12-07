@@ -6,12 +6,71 @@ import type {
 	UpdateCampaignRequest,
 	CampaignListResponse,
 	CampaignResponse,
+	CampaignListQuery,
+	CampaignListParams,
+	CampaignListResult,
 } from '@/types/campaign';
 import { APP_CONFIG } from '@/configs/app.config';
 import axiosInstance from '@/lib/axios-instance';
 
 function delay(ms: number): Promise<void> {
 	return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Page size used by the campaign list. The backend accepts 1 to 100 and defaults to 10. */
+export const CAMPAIGN_PAGE_SIZE = 10;
+
+/** Statuses accepted by the backend list filter (Prisma enum CampaignStatus). */
+export const SERVER_CAMPAIGN_STATUSES = [
+	'DRAFT',
+	'SCHEDULED',
+	'RUNNING',
+	'COMPLETED',
+	'FAILED',
+	'SUSPENDED',
+	'DELETE_BLOCKED',
+] as const;
+
+export function isServerCampaignStatus(status: string): boolean {
+	return (SERVER_CAMPAIGN_STATUSES as readonly string[]).includes(status);
+}
+
+/**
+ * Builds the query for GET /admin/campaigns/campaigns (CampaignPaginationQueryDto:
+ * page, limit, search, status). A status the backend does not know would be
+ * rejected with a 400, so it is left out rather than sent.
+ */
+export function buildCampaignListParams({ page, limit, search, status }: CampaignListQuery): CampaignListParams {
+	const params: CampaignListParams = {
+		page: Math.max(1, Math.floor(page) || 1),
+		limit: Math.min(100, Math.max(1, Math.floor(limit ?? CAMPAIGN_PAGE_SIZE) || CAMPAIGN_PAGE_SIZE)),
+	};
+	const term = search?.trim();
+	if (term) params.search = term;
+	if (status && isServerCampaignStatus(status)) params.status = status;
+	return params;
+}
+
+/** Mock mode only: applies the same search, filter and paging the backend does. */
+function pageLocally(campaigns: Campaign[], { page, limit, search, status }: CampaignListParams): CampaignListResult {
+	const term = search?.toLowerCase();
+	const matching = campaigns.filter(
+		(c) => (!term || c.name.toLowerCase().includes(term)) && (!status || c.status === status)
+	);
+	const totalPages = Math.ceil(matching.length / limit);
+	const rows = matching.slice((page - 1) * limit, page * limit);
+	return {
+		campaigns: rows,
+		meta: {
+			totalItems: matching.length,
+			itemCount: rows.length,
+			itemsPerPage: limit,
+			totalPages,
+			currentPage: page,
+			hasNextPage: page < totalPages,
+			hasPreviousPage: page > 1,
+		},
+	};
 }
 
 // Transform API response to match Campaign type
@@ -33,6 +92,7 @@ function transformCampaign(apiCampaign: Campaign): Campaign {
 			leadGroupId: apiCampaign.emailConfig?.leadGroupId || null,
 			templateId: apiCampaign.emailConfig?.templateId || null,
 			htmlContent: apiCampaign.emailConfig?.htmlContent || '',
+			...(apiCampaign.emailConfig?.provisioningState && { provisioningState: apiCampaign.emailConfig.provisioningState }),
 		},
 		analytics: {
 			PENDING: apiCampaign.analytics?.PENDING || 0,
@@ -53,19 +113,27 @@ export const campaignApi = createApi({
 	baseQuery: async () => ({ data: null }),
 	tagTypes: ['Campaigns', 'Campaign'],
 	endpoints: (builder) => ({
-		// GET all campaigns
-		getCampaigns: builder.query<Campaign[], void>({
-			queryFn: async () => {
+		// GET one page of campaigns. The server pages, searches and filters (A-4).
+		getCampaigns: builder.query<CampaignListResult, CampaignListQuery>({
+			queryFn: async (query) => {
 				try {
+					const params = buildCampaignListParams(query);
 					if (process.env.NODE_ENV !== "production" && APP_CONFIG.MOCK_MODE) {
 						await delay(APP_CONFIG.MOCK_DELAY_MS);
 						const { mockCampaigns } = await import('@/mocks/campaign.mock');
-						return { data: mockCampaigns.map(transformCampaign) };
+						return { data: pageLocally(mockCampaigns.map(transformCampaign), params) };
 					}
 					const { data } = await axiosInstance.get<CampaignListResponse>(
-						'/admin/campaigns/campaigns'
+						'/admin/campaigns/campaigns',
+						{ params }
 					);
-					return { data: data.data.campaigns.map(transformCampaign) };
+					return {
+						data: {
+							// DELETED campaigns are hidden by the server (N-66); drop them if an older one still sends them.
+							campaigns: data.data.campaigns.filter((c) => c.status !== 'DELETED').map(transformCampaign),
+							meta: data.data.meta,
+						},
+					};
 				} catch (error) {
 					return {
 						error: {

@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { Icon } from '@/components/ui/Icon';
 import { Button } from '@/components/ui/Button';
+import { accessibleTextColor } from '@/lib/contrast';
 
 interface PriorityOption {
     value: string;
@@ -100,7 +101,7 @@ export function PriorityDropdown({
                 ref={btnRef}
                 onClick={() => setOpen(!open)}
                 className='inline-flex py-1.5 pl-2 pr-1 justify-center items-center gap-1 rounded text-xs font-medium capitalize cursor-pointer'
-                style={{ backgroundColor: currentConfig.bg, color: currentConfig.color }}
+                style={{ backgroundColor: currentConfig.bg, color: accessibleTextColor(currentConfig.color) }}
             >
 
                 {currentLabel}

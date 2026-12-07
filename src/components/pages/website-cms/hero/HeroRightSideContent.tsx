@@ -142,7 +142,7 @@ export function HeroRightSideContent({
           <span className="text-[#1B1B1B] text-lg font-medium leading-4">
             Booking Form active
           </span>
-          <p className="text-[#777980] text-sm font-normal leading-6">
+          <p className="text-muted text-sm font-normal leading-6">
             Shows vehicle select, name, date, phone, and email fields. The
             primary button label is used as the submit button.
           </p>
@@ -173,7 +173,7 @@ export function HeroRightSideContent({
         <>
           <div className="p-4 bg-[#F8FAFB] rounded-lg border border-[#DFE1E7] flex flex-col items-center justify-center gap-2 py-8">
             <Icon name="eye-off" width={32} height={32} color="#A5A5AB" />
-            <p className="text-[#777980] font-inter text-sm">
+            <p className="text-muted font-inter text-sm">
               Form and banner are hidden. Only text content is visible.
             </p>
           </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 import { RatingStars } from '@/components/ui/RatingStars';
 import { useCreateTestimonialMutation, useUpdateTestimonialMutation } from '@/services/testimonial.api';
 import type { Testimonial } from '@/types/testimonial';
@@ -67,6 +68,17 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
         }
     }, [isOpen, item?.id]);
 
+    const handleClose = useCallback(() => {
+        setIsVisible(false);
+        setTimeout(() => {
+            onClose();
+            setFile(null);
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
+        }, 300);
+    }, [onClose]);
+
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
@@ -77,18 +89,7 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
             document.addEventListener('mousedown', handleClickOutside);
         }
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [isOpen]);
-
-    const handleClose = () => {
-        setIsVisible(false);
-        setTimeout(() => {
-            onClose();
-            setFile(null);
-            if (fileInputRef.current) {
-                fileInputRef.current.value = '';
-            }
-        }, 300);
-    };
+    }, [isOpen, handleClose]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const selectedFile = e.target.files?.[0];
@@ -187,11 +188,16 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
                     <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-4 py-4 overflow-y-auto">
                         {/* Avatar Image */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Customer Photo</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Customer Photo</label>
                             <div className="flex items-start gap-4">
                                 <div className="w-20 h-20 rounded-full bg-[#F8FAFB] border-2 border-dashed border-[#DFE1E7] flex items-center justify-center overflow-hidden cursor-pointer hover:border-[#0098E8] transition-colors flex-shrink-0">
                                     {preview ? (
-                                        <img src={preview} alt="Preview" className="w-full h-full object-cover" />
+                                        <ImageWithFallback
+                                            src={preview}
+                                            alt="Preview"
+                                            className="w-full h-full object-cover"
+                                            fallback={<Upload size={24} className="text-[#A5A5AB]" />}
+                                        />
                                     ) : (
                                         <Upload size={24} className="text-[#A5A5AB]" />
                                     )}
@@ -212,14 +218,14 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
                                     >
                                         Upload Photo
                                     </Button>
-                                    <p className="text-[#777980] text-sm font-inter leading-5">PNG, JPG up to 5MB. Circular crop applied.</p>
+                                    <p className="text-muted text-sm font-inter leading-5">PNG, JPG up to 5MB. Circular crop applied.</p>
                                 </div>
                             </div>
                         </div>
 
                         {/* Name */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Customer Name *</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Customer Name *</label>
                             <input
                                 type="text"
                                 value={name}
@@ -231,7 +237,7 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
 
                         {/* Designation */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Role / Title</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Role / Title</label>
                             <input
                                 type="text"
                                 value={designation}
@@ -243,16 +249,16 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
 
                         {/* Rating */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Rating</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Rating</label>
                             <div className="flex items-center gap-3">
                                 <RatingStars rating={ratings} size={28} onChange={setRatings} readonly={false} />
-                                <span className="text-[#777980] text-xs font-inter leading-3">{ratings} of 5</span>
+                                <span className="text-muted text-xs font-inter leading-3">{ratings} of 5</span>
                             </div>
                         </div>
 
                         {/* Review Text */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Review *</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Review *</label>
                             <textarea
                                 value={reviewText}
                                 onChange={(e) => {
@@ -264,14 +270,14 @@ export function TestimonialsModal({ isOpen, onClose, item, onSuccess }: Testimon
                                 rows={6}
                                 className="w-full px-4 py-3 bg-[#F8FAFB] rounded-lg border border-[#DFE1E7] text-[#1B1B1B] placeholder-[#777980] font-inter text-base outline-none focus:border-[#0098E8] transition-all resize-none"
                             />
-                            <div className="text-right text-[#777980] font-inter text-sm leading-5">
+                            <div className="text-right text-muted font-inter text-sm leading-5">
                                 {reviewLength}/{maxLength}
                             </div>
                         </div>
 
                         {/* Status */}
                         <div className="flex flex-col gap-2">
-                            <label className="text-[#777980] font-inter text-base font-normal leading-5">Status</label>
+                            <label className="text-muted font-inter text-base font-normal leading-5">Status</label>
                             <div className="flex gap-2">
                                 <button
                                     type="button"

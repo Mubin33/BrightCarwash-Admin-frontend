@@ -1,3 +1,4 @@
+import { accessibleTextColor } from "@/lib/contrast";
 export type PriorityLevel = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
 
 interface PriorityConfig {
@@ -62,7 +63,7 @@ export function PriorityBadge({ priority }: { priority: string }) {
         <span
             className="inline-flex py-1 px-3 justify-center items-center gap-1 rounded-full text-xs font-medium capitalize"
             style={{
-                color: config.color,
+                color: accessibleTextColor(config.color),
                 backgroundColor: config.bgColor,
                 border: `1px solid ${config.borderColor}`,
             }}

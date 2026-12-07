@@ -46,6 +46,18 @@ export function CampaignCreateContent() {
 
 	const campaign = useCampaignCreation();
 
+	// A running campaign can only have its name and tags changed (backend rule).
+	const nameAndTagsOnly = isEdit && campaignData?.status === 'RUNNING';
+	// A scheduled campaign keeps its send time on Save (A-23); Brevo is not told about an empty schedule.
+	const scheduledCampaign = isEdit && campaignData?.status === 'SCHEDULED' ? campaignData : null;
+
+	// The server refuses subject, template and group edits on a scheduled campaign or while its launch is being
+	// provisioned (N-46); older servers did not, so the lock only follows data they also send.
+	const provisioning = campaignData?.emailConfig?.provisioningState;
+	const audienceLocked =
+		isEdit &&
+		(campaignData?.status === 'SCHEDULED' || provisioning === 'CREATING' || provisioning === 'LAUNCHING');
+
 	// Restore draft from sessionStorage if Redux is empty on mount (e.g. after refresh or returning to campaign)
 	useEffect(() => {
 		if (!isEdit && typeof window !== "undefined") {
@@ -281,6 +293,9 @@ export function CampaignCreateContent() {
 					filled={campaign.filled}
 					onSubjectSave={campaign.setSubject}
 					tags={campaign.tags}
+					nameAndTagsOnly={nameAndTagsOnly}
+					scheduledCampaign={scheduledCampaign}
+					audienceLocked={audienceLocked}
 				/>
 			)}
 

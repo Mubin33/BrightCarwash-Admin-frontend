@@ -1,6 +1,7 @@
 'use client';
 
 import { Icon } from '@/components/ui/Icon';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 import { IMAGE_ACCEPT } from '@/lib/file-validation';
 
 interface NewsImageUploadProps {
@@ -20,7 +21,7 @@ export function NewsImageUpload({
 }: NewsImageUploadProps) {
     return (
         <div className="flex flex-col gap-2">
-            <label className="text-[#777980] font-inter text-base font-normal leading-5">Cover Image</label>
+            <label className="text-muted font-inter text-base font-normal leading-5">Cover Image</label>
             <div
                 className={`relative border-2 border-dashed rounded-lg p-5 text-center cursor-pointer transition-all ${preview
                         ? 'border-[#0098E8] bg-[#F0F8FF]'
@@ -32,10 +33,11 @@ export function NewsImageUpload({
             >
                 {preview ? (
                     <div className="relative">
-                        <img
+                        <ImageWithFallback
                             src={preview}
                             alt="Preview"
                             className="max-h-[160px] mx-auto rounded-lg object-contain"
+                            fallback={<p className="py-6 text-sm text-[#A5A5AB]">Preview unavailable</p>}
                         />
                         <button
                             type="button"

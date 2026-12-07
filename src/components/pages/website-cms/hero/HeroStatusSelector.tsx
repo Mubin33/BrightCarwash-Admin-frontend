@@ -8,7 +8,7 @@ interface HeroStatusSelectorProps {
 export function HeroStatusSelector({ status, onChange }: HeroStatusSelectorProps) {
     return (
         <div className="flex flex-col gap-2">
-            <label className="text-[#777980] font-inter text-base font-normal leading-5">Status</label>
+            <label className="text-muted font-inter text-base font-normal leading-5">Status</label>
             <div className="flex gap-2">
                 <button
                     type="button"

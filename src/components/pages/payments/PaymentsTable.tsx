@@ -73,6 +73,7 @@ export function PaymentsTable({
 					<button
 						type="button"
 						onClick={handleSearchClick}
+						aria-label="Search"
 						className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] text-white hover:bg-[#0088D8] transition-colors"
 					>
 						<Search size={16} />
@@ -93,7 +94,7 @@ export function PaymentsTable({
 					<div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-lg">
 						<div className="flex flex-col items-center gap-2">
 							<div className="w-8 h-8 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin" />
-							<span className="text-[#777980] font-inter text-sm">Loading...</span>
+							<span className="text-muted font-inter text-sm">Loading...</span>
 						</div>
 					</div>
 				)}

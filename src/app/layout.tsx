@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { Inter } from 'next/font/google';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -32,11 +33,14 @@ export const metadata: Metadata = {
     },
 };
  
-export default function RootLayout({
+export default async function RootLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
+    // Reading the request makes every page render per request, so Next.js puts this
+    // request's CSP nonce (set in src/proxy.ts) on its inline scripts.
+    await headers();
     return (
         <html lang='en' className={inter.variable}>
             <body className={inter.className}>

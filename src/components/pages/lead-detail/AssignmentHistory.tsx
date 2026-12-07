@@ -37,7 +37,7 @@ export function AssignmentHistory({ activities }: Props) {
 
             <div className="relative pl-1 max-h-64 overflow-y-auto adm-timeline-scroll self-stretch">
                 {assignmentActivities.length === 0 && (
-                    <p className="text-sm text-[#777980] text-center py-4">No assignment history yet</p>
+                    <p className="text-sm text-muted text-center py-4">No assignment history yet</p>
                 )}
                 {assignmentActivities.map((item, i) => (
                     <div key={item.id} className="relative flex gap-4 pb-6 last:pb-0">
@@ -54,10 +54,10 @@ export function AssignmentHistory({ activities }: Props) {
                                 {item.subtitle && <span className="font-semibold">{item.subtitle}</span>}
                             </span>
                             {item.description && (
-                                <span className="text-sm text-[#777980]">{item.description}</span>
+                                <span className="text-sm text-muted">{item.description}</span>
                             )}
                             {(item.user || item.date) && (
-                                <span className="text-[13px] text-[#777980] mt-0.5">
+                                <span className="text-[13px] text-muted mt-0.5">
                                     {item.user && (
                                         <>
                                             by <span className="text-[#4A4C56]">{item.user}</span>

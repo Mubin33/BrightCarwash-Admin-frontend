@@ -91,11 +91,11 @@ export function InquiriesChart({ data }: InquiriesChartProps) {
         <div className="flex items-center gap-3 sm:gap-4">
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="w-2 h-2 rounded-full bg-[#0098E8] shrink-0" />
-            <span className="text-[#777980] font-inter text-[10px] sm:text-xs">Total Leads</span>
+            <span className="text-muted font-inter text-[10px] sm:text-xs">Total Leads</span>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
             <span className="w-2 h-2 rounded-full bg-[#007e2aff] shrink-0" />
-            <span className="text-[#777980] font-inter text-[10px] sm:text-xs">Converted</span>
+            <span className="text-muted font-inter text-[10px] sm:text-xs">Converted</span>
           </div>
         </div>
       </div>

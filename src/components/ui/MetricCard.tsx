@@ -13,7 +13,7 @@ export function MetricCard({ data }: MetricCardProps) {
 
   return (
     <div className="flex p-2.5 sm:p-3 flex-col items-start gap-2 sm:gap-3 w-full rounded-lg border border-[#DFE1E7] bg-white">
-      <span className="text-[#777980] font-geist text-xs sm:text-sm font-normal leading-[150%] tracking-[-0.21px]">
+      <span className="text-muted font-geist text-xs sm:text-sm font-normal leading-[150%] tracking-[-0.21px]">
         {data.heading}
       </span>
 
@@ -32,18 +32,18 @@ export function MetricCard({ data }: MetricCardProps) {
             className="sm:w-4 sm:h-4"
           />}
           <span className={`text-xs sm:text-sm font-medium ${isNone
-              ? "text-[#777980]"
+              ? "text-muted"
               : isPositive && isPercentage
                 ? "text-[#006F1F]"
                 : isPositive && !isPercentage
-                  ? "text-[#777980]"
+                  ? "text-muted"
                   : "text-[#FF4345]"
             }`}>
             {isPositive}
             {data.changePercent}
           </span>
         </div>
-        <span className="text-[#777980] font-inter text-xs sm:text-sm font-normal leading-[150%] tracking-[-0.21px] truncate">
+        <span className="text-muted font-inter text-xs sm:text-sm font-normal leading-[150%] tracking-[-0.21px] truncate">
           {data.vsLabel}
         </span>
       </div>

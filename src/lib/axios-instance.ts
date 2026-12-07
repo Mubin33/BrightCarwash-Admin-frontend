@@ -55,7 +55,19 @@ axiosInstance.interceptors.response.use(
 			originalRequest?.url?.includes('/auth/login') ||
 			originalRequest?.url?.includes('/auth/refresh-tokens');
 
-		if (error.response?.status === 401 && !originalRequest._retry && !isAuthRoute) {
+		// 401 MFA_CODE_INVALID (admin authenticator reset, backend #118) or MFA_PASSWORD_INCORRECT
+		// (turning 2FA on) means the user typed a wrong code or password, not that the session
+		// ended: never refresh or retry it, since a retry would count a second wrong attempt towards
+		// the account's own MFA lock.
+		const errorCode = (error.response?.data as { code?: unknown } | undefined)?.code;
+		const isWrongMfaCode = errorCode === 'MFA_CODE_INVALID' || errorCode === 'MFA_PASSWORD_INCORRECT';
+
+		if (
+			error.response?.status === 401 &&
+			!originalRequest._retry &&
+			!isAuthRoute &&
+			!isWrongMfaCode
+		) {
 			originalRequest._retry = true;
 
 			// If another tab or concurrent request already refreshed the token, retry immediately

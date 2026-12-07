@@ -35,7 +35,7 @@ export const reportsApi = createApi({
             },
             providesTags: ['Reports'],
         }),
-        getStageBreakdown: builder.query<StageBreakdownItem[], { stages: string[] }>({
+        getStageBreakdown: builder.query<StageBreakdownItem[], { stages: string[]; startDate?: string; endDate?: string }>({
             queryFn: async (body) => {
                 try {
                     if (process.env.NODE_ENV !== "production" && APP_CONFIG.MOCK_MODE) {

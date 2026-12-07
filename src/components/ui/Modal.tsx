@@ -142,7 +142,7 @@ export function Modal({
 				aria-modal="true"
 				aria-labelledby={title ? titleId : undefined}
 				tabIndex={-1}
-				className={`relative w-full ${sizeClasses[size]} rounded-2xl shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-200 outline-none ${glass
+				className={`relative w-full min-w-0 max-h-[calc(100dvh-2rem)] overflow-y-auto ${sizeClasses[size]} rounded-2xl shadow-2xl z-10 animate-in fade-in zoom-in-95 duration-200 outline-none ${glass
 					? "adm-glass-card bg-white/5"
 					: "bg-white border border-[#E8E8E9]"
 					}`}
@@ -159,7 +159,7 @@ export function Modal({
 						variant="icon"
 						onClick={onClose}
 						aria-label="Close modal"
-						className="flex p-2 items-center rounded-lg text-[#777980] hover:bg-white/30 hover:text-[#1B1B1B] transition-colors"
+						className="flex p-2 items-center rounded-lg text-muted hover:bg-white/30 hover:text-[#1B1B1B] transition-colors"
 					>
 						<X size={20} aria-hidden="true" />
 					</Button>

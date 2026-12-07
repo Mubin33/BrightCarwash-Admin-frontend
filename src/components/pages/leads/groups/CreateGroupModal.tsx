@@ -33,9 +33,16 @@ export function CreateGroupModal({
 
     const [connectLeads] = useConnectLeadsToGroupMutation();
 
-    // Fetch existing leads from the system
+    // The server searches the whole lead table (A-34); only one page of matches is listed at a time,
+    // so a lead beyond the first 100 is found by typing its name, email or phone.
+    const [debouncedSearch, setDebouncedSearch] = useState("");
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedSearch(searchQuery.trim()), 300);
+        return () => clearTimeout(t);
+    }, [searchQuery]);
+
     const { data: paginatedLeads, isLoading: isLeadsLoading } = useGetLeadsQuery(
-        { page: 1, limit: 100 },
+        { page: 1, limit: 100, search: debouncedSearch || undefined },
         { skip: !isOpen }
     );
 
@@ -51,18 +58,8 @@ export function CreateGroupModal({
         prevIsOpenRef.current = isOpen;
     }, [isOpen, selectedLeads]);
 
-    // Filter leads by search query
-    const filteredLeads = useMemo(() => {
-        if (!searchQuery.trim()) return allLeads;
-        const q = searchQuery.toLowerCase().trim();
-        return allLeads.filter(
-            (lead) =>
-                lead.name.toLowerCase().includes(q) ||
-                lead.email.toLowerCase().includes(q) ||
-                (lead.phone && lead.phone.toLowerCase().includes(q)) ||
-                (lead.service && lead.service.toLowerCase().includes(q))
-        );
-    }, [allLeads, searchQuery]);
+    // The list is already filtered by the server.
+    const filteredLeads = allLeads;
 
     const handleToggleLead = (leadId: string) => {
         setSelectedLeadIds((prev) =>
@@ -184,7 +181,7 @@ export function CreateGroupModal({
                     <div className="relative">
                         <Search
                             size={16}
-                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#777980] pointer-events-none"
+                            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
                         />
                         <input
                             type="text"
@@ -197,7 +194,7 @@ export function CreateGroupModal({
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery("")}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#777980] hover:text-[#1B1B1B]"
+                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-[#1B1B1B]"
                             >
                                 <X size={14} />
                             </button>
@@ -208,13 +205,13 @@ export function CreateGroupModal({
                     <div className="border border-[#DFE1E7] rounded-xl overflow-hidden bg-white">
                         <div className="max-h-56 overflow-y-auto divide-y divide-[#F0F1F3]">
                             {isLeadsLoading ? (
-                                <div className="flex items-center justify-center py-8 gap-2 text-sm text-[#777980]">
+                                <div className="flex items-center justify-center py-8 gap-2 text-sm text-muted">
                                     <Loader2 size={18} className="animate-spin text-[#0098E8]" />
                                     Loading existing leads...
                                 </div>
                             ) : filteredLeads.length === 0 ? (
-                                <div className="py-8 text-center text-xs sm:text-sm text-[#777980]">
-                                    {allLeads.length === 0
+                                <div className="py-8 text-center text-xs sm:text-sm text-muted">
+                                    {allLeads.length === 0 && !debouncedSearch
                                         ? "No leads available in the system yet."
                                         : "No leads found matching your search."}
                                 </div>
@@ -262,7 +259,7 @@ export function CreateGroupModal({
                                                     <span className="text-xs sm:text-sm font-medium text-[#1B1B1B] truncate">
                                                         {lead.name}
                                                     </span>
-                                                    <span className="text-xs text-[#777980] truncate">
+                                                    <span className="text-xs text-muted truncate">
                                                         {lead.email || lead.phone || "No contact info"}
                                                     </span>
                                                 </div>

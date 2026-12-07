@@ -75,6 +75,28 @@ describe('AU6 (P0) — Security Headers & CSP (A-1, X-4)', () => {
       expect(csp).not.toContain('*.pixelstack.cloud');
       expect(csp).not.toContain('*.amazonaws.com');
     });
+
+    it('lists the WebSocket origin once when the API and the socket share a host', () => {
+      const csp = buildCsp({
+        isDev: false,
+        apiBaseUrl: 'https://api.brightsidecarwash.com/api',
+        socketUrl: 'https://api.brightsidecarwash.com',
+      });
+      const connectSrc = csp.split(';').map((d) => d.trim()).find((d) => d.startsWith('connect-src')) ?? '';
+      const sources = connectSrc.split(/\s+/);
+
+      expect(sources.filter((s) => s === 'wss://api.brightsidecarwash.com')).toHaveLength(1);
+      expect(sources.filter((s) => s === 'https://api.brightsidecarwash.com')).toHaveLength(1);
+    });
+
+    it('turns a plain-http socket origin into ws: and an https one into wss:', () => {
+      const plain = buildCsp({ isDev: false, socketUrl: 'http://socket.example.test:4000' });
+      const secure = buildCsp({ isDev: false, socketUrl: 'https://socket.example.test' });
+
+      expect(plain).toContain('ws://socket.example.test:4000');
+      expect(secure).toContain('wss://socket.example.test');
+      expect(secure).not.toContain(' ws://socket.example.test');
+    });
   });
 
   describe('AU6 / A-1: Production script-src has a nonce and no unsafe-inline', () => {
@@ -99,7 +121,7 @@ describe('AU6 (P0) — Security Headers & CSP (A-1, X-4)', () => {
       expect(scriptSrcDirective).not.toContain("'unsafe-eval'");
     });
 
-    it('production build without specific nonce permits unsafe-inline and unsafe-eval for Next.js client hydration', () => {
+    it('production build without specific nonce strictly omits unsafe-inline', () => {
       const csp = buildCsp({ isDev: false });
 
       const scriptSrcDirective = csp
@@ -107,8 +129,9 @@ describe('AU6 (P0) — Security Headers & CSP (A-1, X-4)', () => {
         .map((s) => s.trim())
         .find((s) => s.startsWith('script-src'));
 
-      expect(scriptSrcDirective).toContain("'unsafe-inline'");
-      expect(scriptSrcDirective).toContain("'unsafe-eval'");
+      expect(scriptSrcDirective).toBe("script-src 'self' https://editor.unlayer.com");
+      expect(scriptSrcDirective).not.toContain("'unsafe-inline'");
+      expect(scriptSrcDirective).not.toContain("'unsafe-eval'");
     });
   });
 

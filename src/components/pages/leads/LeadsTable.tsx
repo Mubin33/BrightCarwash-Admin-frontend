@@ -171,6 +171,12 @@ export const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableExternalProps>(
           searchQuery={searchTerm}
           onSearchChange={setSearchTerm}
           onSearchSubmit={handleSearchSubmit}
+          onClearAll={() => {
+            setSearchTerm("");
+            setSourceFilter("");
+            setPriorityFilter("");
+            handleSearchSubmit();
+          }}
           sourceFilter={sourceFilter}
           onSourceChange={(val) => {
             setSourceFilter(val);
@@ -207,7 +213,7 @@ export const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableExternalProps>(
                 <div className="absolute inset-0 bg-white/60 backdrop-blur-[1px] z-10 flex items-center justify-center rounded-lg">
                   <div className="flex flex-col items-center gap-2">
                     <div className="w-8 h-8 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin" />
-                    <span className="text-[#777980] font-inter text-sm">
+                    <span className="text-muted font-inter text-sm">
                       Loading...
                     </span>
                   </div>

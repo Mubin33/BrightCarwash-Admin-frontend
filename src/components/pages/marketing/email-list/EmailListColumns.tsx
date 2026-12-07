@@ -13,7 +13,8 @@ export function createEmailListColumns({
     onDelete,
 }: EmailListColumnsParams): Column<EmailLog>[] {
     const user = store.getState().auth.user;
-    const canDelete = hasPermission(user, PERMISSIONS.mail_management.view_logs);
+    // Matches the backend guard on DELETE email-management logs/:id (mail-management:delete_logs).
+    const canDelete = hasPermission(user, PERMISSIONS.mail_management.delete_logs);
 
     return [
         {
@@ -59,7 +60,7 @@ export function createEmailListColumns({
             render: (row) => {
                 if (!canDelete) return null;
                 return (
-                    <button onClick={() => onDelete(row)} className="p-2 rounded-lg text-[#777980] hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors" title="Delete">
+                    <button onClick={() => onDelete(row)} className="p-2 rounded-lg text-muted hover:bg-[#FFE6E6] hover:text-[#FF4345] transition-colors" title="Delete">
                         <Trash2 size={16} />
                     </button>
                 );

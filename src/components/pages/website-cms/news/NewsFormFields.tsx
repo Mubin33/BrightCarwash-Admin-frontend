@@ -53,7 +53,7 @@ export function NewsFormFields({
             {/* Title & Category */}
             <div className="flex gap-4">
                 <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">
+                    <label className="text-muted font-inter text-base font-normal leading-5">
                         Post Title *
                     </label>
                     <input
@@ -65,7 +65,7 @@ export function NewsFormFields({
                     />
                 </div>
                 <div className="flex-1 flex flex-col gap-2">
-                    <label className="text-[#777980] font-inter text-base font-normal leading-5">
+                    <label className="text-muted font-inter text-base font-normal leading-5">
                         Category *
                     </label>
                     <FilterDropdown
@@ -81,7 +81,7 @@ export function NewsFormFields({
 
             {/* ✅ Summary Field - NEW */}
             <div className="flex flex-col gap-2">
-                <label className="text-[#777980] font-inter text-base font-normal leading-5">
+                <label className="text-muted font-inter text-base font-normal leading-5">
                     Summary
                 </label>
                 <textarea
@@ -95,7 +95,7 @@ export function NewsFormFields({
 
             {/* Content */}
             <div className="flex flex-col gap-2">
-                <label className="text-[#777980] font-inter text-base font-normal leading-5">
+                <label className="text-muted font-inter text-base font-normal leading-5">
                     Content *
                 </label>
                 <BlogEditor

@@ -9,6 +9,7 @@ import { useTeamPermissions } from "@/hooks/useTeamPermissions";
 import { PERMISSIONS } from "@/lib/permissions";
 import { useAppDispatch, type RootState } from "@/lib/store";
 import {
+  reset2faErrorMessage,
   teamApi,
   useBlockMemberMutation,
   useDeleteRoleMutation,
@@ -17,6 +18,7 @@ import {
   useGetTeamMembersQuery,
   useGetTeamRolesQuery,
   useResendInviteMutation,
+  useResetMember2faMutation,
   useRevokedInviteMutation,
   useUnblockMemberMutation,
 } from "@/services/team.api";
@@ -135,6 +137,7 @@ export function TeamsContent() {
   const [unblockMember] = useUnblockMemberMutation();
   const [resendInvite] = useResendInviteMutation();
   const [revokedInvite] = useRevokedInviteMutation();
+  const [resetMember2fa] = useResetMember2faMutation();
   const [editRole, setEditRole] = useState<TeamRole | null>(null);
   const [rolePermissions, setRolePermissions] = useState<string[]>([]);
   const rolePermissionsRef = useRef<string[]>([]);
@@ -187,8 +190,9 @@ export function TeamsContent() {
     try {
       await resendInvite(member.email).unwrap();
       toast.success(`Invitation resent to ${member.email}`);
-    } catch {
-      toast.error("Failed to resend invite");
+    } catch (err) {
+      const detail = (err as { data?: unknown } | undefined)?.data;
+      toast.error(typeof detail === "string" && detail ? detail : "Failed to resend invite");
     }
   };
 
@@ -200,9 +204,32 @@ export function TeamsContent() {
           ? `${member.first_name} ${member.last_name}`
           : member?.name || member?.username || member?.email || "member";
       toast.success(`Invite revoked for ${memberName}`);
-    } catch {
-      toast.error("Failed to revoke invite");
+    } catch (err) {
+      const detail = (err as { data?: unknown } | undefined)?.data;
+      toast.error(typeof detail === "string" && detail ? detail : "Failed to revoke invite");
     }
+  };
+
+  /**
+   * Resets a member's authenticator. Throws an Error with a message for the confirm dialog,
+   * which shows it and stays open so the admin can retry. A 401 MFA_CODE_INVALID here means
+   * the admin's own code was wrong; it never signs the admin out.
+   */
+  const handleReset2fa = async (member: TeamMember, mfaCode?: string) => {
+    if (!mfaCode?.trim()) {
+      throw new Error("Enter your authenticator code or a recovery code.");
+    }
+    let res: { message?: string } | undefined;
+    try {
+      res = await resetMember2fa({ id: member.id, mfaCode }).unwrap();
+    } catch (err: unknown) {
+      throw new Error(reset2faErrorMessage(err));
+    }
+    const memberName =
+      member?.first_name && member?.last_name
+        ? `${member.first_name} ${member.last_name}`
+        : member?.name || member?.username || member?.email || "member";
+    toast.success(res?.message || `Two-factor state has been reset for ${memberName}.`);
   };
 
   const handleToggleBlock = async (member: TeamMember) => {
@@ -251,6 +278,7 @@ export function TeamsContent() {
             onEditRole={handleEditRole}
             onResendInvite={handleResendInvite}
             onRevokedInvite={handleRevokedInvite}
+            onReset2fa={handleReset2fa}
             onToggleBlock={handleToggleBlock}
             onAddMember={() => setAddMemberOpen(true)}
             currentUserId={currentUser?.id || ""}
@@ -284,7 +312,7 @@ export function TeamsContent() {
       ) : null}
 
       {!canReadMembers && !canReadRoles && (
-        <div className="flex items-center justify-center py-12 text-[#777980] font-inter">
+        <div className="flex items-center justify-center py-12 text-muted font-inter">
           You do not have permission to view team members or roles.
         </div>
       )}

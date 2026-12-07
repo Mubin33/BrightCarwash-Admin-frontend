@@ -44,6 +44,7 @@ export function TemplatesFilters({
                     <button
                         type="button"
                         onClick={onSearchSubmit}
+                        aria-label="Search"
                         className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] text-white hover:bg-[#0088D8] transition-colors"
                     >
                         <Search size={16} />

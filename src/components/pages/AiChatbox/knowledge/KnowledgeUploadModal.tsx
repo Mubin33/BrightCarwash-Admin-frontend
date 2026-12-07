@@ -13,8 +13,13 @@ import {
 interface KnowledgeUploadModalProps {
     isOpen: boolean;
     onClose: () => void;
-    onUpload: (title: string, file: File) => Promise<void>;
+    /** Resolves true when the document was added, false when the upload failed. */
+    onUpload: (title: string, file: File) => Promise<boolean | void>;
     isUploading: boolean;
+    /** Why the last upload failed; the chosen file is kept so it can be retried. */
+    uploadError?: string | null;
+    /** Title to start with, e.g. when retrying a document whose processing failed. */
+    initialTitle?: string;
 }
 
 
@@ -24,11 +29,20 @@ export function KnowledgeUploadModal({
     onClose,
     onUpload,
     isUploading,
+    uploadError = null,
+    initialTitle = '',
 }: KnowledgeUploadModalProps) {
-    const [documentTitle, setDocumentTitle] = useState('');
+    const [documentTitle, setDocumentTitle] = useState(initialTitle);
     const [selectedFile, setSelectedFile] = useState<File | null>(null);
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    // Start from the given title each time the panel opens (state adjustment during render).
+    const [wasOpen, setWasOpen] = useState(isOpen);
+    if (isOpen !== wasOpen) {
+        setWasOpen(isOpen);
+        if (isOpen) setDocumentTitle(initialTitle);
+    }
 
     useEffect(() => {
         if (isOpen) {
@@ -88,7 +102,9 @@ export function KnowledgeUploadModal({
             return;
         }
 
-        await onUpload(documentTitle, selectedFile);
+        const added = await onUpload(documentTitle, selectedFile);
+        // On failure keep the title and the file so the same upload can be retried.
+        if (added === false) return;
         setDocumentTitle('');
         setSelectedFile(null);
     };
@@ -196,6 +212,23 @@ export function KnowledgeUploadModal({
                             </div>
                         )}
 
+                        {uploadError && (
+                            <div
+                                role="alert"
+                                className="p-3 rounded-lg bg-red-50 outline outline-1 outline-offset-[-1px] outline-red-200 flex flex-col gap-1"
+                            >
+                                <span className="text-red-700 text-sm font-medium font-['Inter'] leading-5">
+                                    Upload failed. The document was not added.
+                                </span>
+                                <span className="text-red-600 text-sm font-normal font-['Inter'] leading-5">
+                                    {uploadError}
+                                </span>
+                                <span className="text-zinc-500 text-xs font-normal font-['Inter'] leading-4">
+                                    Retry the upload, choose another file, or cancel.
+                                </span>
+                            </div>
+                        )}
+
                         {/* Actions */}
                         <div className="flex justify-end items-center gap-3 pt-4 border-t border-zinc-200">
                             <Button
@@ -214,7 +247,7 @@ export function KnowledgeUploadModal({
                                 loadingText="Uploading..."
                                 disabled={isUploading}
                             >
-                                Save
+                                {uploadError && selectedFile ? 'Retry upload' : 'Save'}
                             </Button>
                         </div>
                     </div>

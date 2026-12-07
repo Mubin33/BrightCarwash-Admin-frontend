@@ -17,6 +17,8 @@ export interface LeadDetail {
 	notes: { id: string; content: string; author: string; date: string }[];
 	attachments: { id: string; url: string; fileName: string; fileSize: number; mimeType: string; uploadedAt?: string }[];
 	date: string;
+	/** The lead's updated_at as loaded; sent back as expectedUpdatedAt so a stale edit is refused (A-26). */
+	updatedAt?: string;
 	activities: ActivityItem[];
 }
 
@@ -73,6 +75,7 @@ export interface LeadDetailApiResponse {
 	attachments?: string[] | { id: string; url: string; fileName: string; fileSize: number; mimeType: string }[];
 	attachments_url_paths?: { filename: string; url: string }[];
 	created_at: string;
+	updated_at?: string;
 	activity_timelines?: {
 		id: string;
 		description: string;
@@ -89,4 +92,4 @@ export interface LeadDetailApiResponse {
 		assigned_by_id: string;
 		assigner: { id: string; first_name: string; last_name: string; email: string } | null;
 	}[];
-}
+}

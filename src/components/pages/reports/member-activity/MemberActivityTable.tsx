@@ -40,7 +40,7 @@ export function MemberActivityTable({ data, currentPage, totalPages, totalItems,
                 key: 'role',
                 header: 'Role',
                 render: (row) => (
-                    <span className="text-[#777980] font-inter text-sm capitalize whitespace-nowrap">
+                    <span className="text-muted font-inter text-sm capitalize whitespace-nowrap">
                         {row.role && row.role.length > 0 ? row.role.join(', ') : '—'}
                     </span>
                 ),

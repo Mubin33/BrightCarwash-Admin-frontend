@@ -77,14 +77,14 @@ export function GroupAccordionRow({
             className="flex items-center gap-2 flex-1 cursor-pointer"
             onClick={() => onToggle(group.id)}
           >
-            <Users size={16} className="text-[#777980]" />
+            <Users size={16} className="text-muted" />
             <span
               className="text-sm font-semibold text-[#1B1B1B] truncate max-w-[400px] block"
               title={group.name}
             >
               {group.name}
             </span>
-            <span className="text-xs text-[#777980] bg-[#F1F1F1] px-2 py-0.5 rounded-full">
+            <span className="text-xs text-muted bg-[#F1F1F1] px-2 py-0.5 rounded-full">
               {group._count?.leads || 0} Leads
             </span>
           </div>
@@ -178,7 +178,7 @@ export function GroupAccordionRow({
                 e.stopPropagation();
                 onToggle(group.id);
               }}
-              className="flex h-6 w-6 items-center justify-center rounded text-[#777980] hover:bg-gray-100 transition-colors"
+              className="flex h-6 w-6 items-center justify-center rounded text-muted hover:bg-gray-100 transition-colors"
             >
               {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </Button>
@@ -231,13 +231,13 @@ export function GroupAccordionRow({
           (canConnect ? (
             <div
               onClick={() => onAddLead(group.id)}
-              className="mx-4 my-3 flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#DFE1E7] py-6 text-[#777980] hover:border-[#B0B3BC] hover:text-[#1B1B1B] transition-colors"
+              className="mx-4 my-3 flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-[#DFE1E7] py-6 text-muted hover:border-[#B0B3BC] hover:text-[#1B1B1B] transition-colors"
             >
               <Plus size={16} className="mb-1" />
               <span className="text-xs">Add Member</span>
             </div>
           ) : (
-            <div className="mx-4 my-3 flex flex-col items-center justify-center rounded-lg border border-[#DFE1E7] py-4 text-[#777980] text-xs">
+            <div className="mx-4 my-3 flex flex-col items-center justify-center rounded-lg border border-[#DFE1E7] py-4 text-muted text-xs">
               No members in this group
             </div>
           ))}

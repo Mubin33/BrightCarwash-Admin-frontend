@@ -17,7 +17,7 @@ interface Props {
 export function CampaignPerformanceTable({ data, currentPage, totalPages, totalItems, onPageChange }: Props) {
     const columns: Column<CampaignTableRow>[] = useMemo(
         () => [
-            { key: 'rowNumber', header: '#', render: (row) => <span className="text-[#777980] font-inter text-sm">{row.rowNumber}</span> },
+            { key: 'rowNumber', header: '#', render: (row) => <span className="text-muted font-inter text-sm">{row.rowNumber}</span> },
             { key: 'campaignName', header: 'Campaign Name', render: (row) => <span className="text-[#1B1B1B] font-inter text-sm font-medium">{row.campaignName}</span> },
             { key: 'sent', header: 'Sent', render: (row) => <span className="text-[#1B1B1B] font-inter text-sm">{row.sent.toLocaleString()}</span> },
             { key: 'openRate', header: 'Open Rate', render: (row) => <span className="text-[#0098E8] font-inter text-sm font-medium">{row.openRate}%</span> },

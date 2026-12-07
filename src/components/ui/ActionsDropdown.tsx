@@ -88,16 +88,35 @@ export function ActionsDropdown({ items }: ActionsDropdownProps) {
 		return true; // checked in DropdownItem
 	});
 
-	if (filteredItems.length === 0) return null;
+	// Each item's own permission is checked in DropdownItem; here we only need to know whether at
+	// least one item will show, so no trigger is rendered for an empty menu.
+	// usePermission with a list is true when the user holds any of them.
+	const gatedPermissions = items.flatMap((item) => (item.permission ? [item.permission] : []));
+	const anyGatedAllowed = usePermission(gatedPermissions);
+	const hasVisibleItem =
+		items.some((item) => !item.permission) || (gatedPermissions.length > 0 && anyGatedAllowed);
+
+	if (!hasVisibleItem) return null;
 
 	return (
 		<div ref={ref} className='relative inline-block'>
 			<div
 				ref={btnRef}
+				role='button'
+				tabIndex={0}
+				aria-label='Actions'
+				aria-haspopup='menu'
+				aria-expanded={open}
 				onClick={() => setOpen(!open)}
+				onKeyDown={(e) => {
+					if (e.key === 'Enter' || e.key === ' ') {
+						e.preventDefault();
+						setOpen(!open);
+					}
+				}}
 				className='flex p-1.5 items-center gap-3 rounded-md border border-[#E8E8E9] bg-white cursor-pointer hover:bg-[#F8FAFB]'
 			>
-				<Ellipsis size={16} className='text-[#777980]' />
+				<Ellipsis size={16} className='text-muted' />
 			</div>
 
 			{open && createPortal(

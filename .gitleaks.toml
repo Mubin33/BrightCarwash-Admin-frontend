@@ -1,0 +1,9 @@
+title = "Bright Side admin gitleaks config"
+
+[extend]
+useDefault = true
+
+# Test fixtures that only look like keys: a made-up JWT and a made-up password.
+[[allowlists]]
+description = "Test fixtures with dummy credentials"
+paths = ['''src/proxy-guard\.test\.ts$''', '''tests/e2e/password-reset\.spec\.ts$''']

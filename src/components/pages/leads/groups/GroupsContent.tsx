@@ -332,7 +332,8 @@ export const GroupsContent = forwardRef<
 
       addGroupOptimistic(optimisticGroup);
       onGroupModalClose();
-      toast.success(`Group "${newGroup.name}" created`);
+      // No toast here: CreateGroupModal already reported the creation (with the
+      // lead count). A second one made two toasts appear for one group.
 
       try {
         await refetch();

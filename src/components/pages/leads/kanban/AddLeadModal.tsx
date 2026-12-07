@@ -5,8 +5,9 @@ import { FilterDropdown } from "@/components/ui/FilterDropdown";
 import { Modal } from "@/components/ui/Modal";
 import type { StageOption } from "@/components/ui/StageDropdown";
 import { useLeadsData } from "@/hooks/useLeadsData";
+import { LEAD_PHONE_HINT, toLeadPhoneFormat } from "@/lib/inputFormatters";
 import { mapStagesToOptions, resolveDefaultStage } from "@/lib/stage-utils";
-import { useCreateLeadMutation, useGetLeadsQuery } from "@/services/leads.api";
+import { useCreateLeadMutation, useLazyGetLeadsQuery } from "@/services/leads.api";
 import { getStages } from "@/services/stage.service";
 import type { LeadDepositStatus } from "@/types/leads";
 import { useState, useMemo } from "react";
@@ -47,11 +48,8 @@ export function AddLeadModal({
 }: AddLeadModalProps) {
   const [createLead, { isLoading }] = useCreateLeadMutation();
 
-  const { data: leadsResponse } = useGetLeadsQuery({
-    page: 1,
-    limit: 100,
-  });
-  const leads = leadsResponse?.data || [];
+  // Duplicates are looked up on the server by email, so a lead beyond the first 100 is still found (A-34).
+  const [findLeads] = useLazyGetLeadsQuery();
 
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -106,9 +104,16 @@ export function AddLeadModal({
       return;
     }
 
-    const existingLead = leads.find(
-      (l) => l.email.toLowerCase() === email.toLowerCase(),
-    );
+    let existingLead;
+    try {
+      const found = await findLeads({ page: 1, limit: 100, search: email.trim() }).unwrap();
+      existingLead = found.data.find(
+        (l) => l.email.toLowerCase() === email.trim().toLowerCase(),
+      );
+    } catch {
+      toast.error("Could not check for an existing lead. Please try again.");
+      return;
+    }
 
     if (existingLead) {
       toast.info(
@@ -119,9 +124,12 @@ export function AddLeadModal({
       return;
     }
 
-    const formattedPhone = phone.startsWith("+")
-      ? phone
-      : `+880${phone.trim()}`;
+    // US (+1) by default; an explicit +country code is kept and validated (A-25).
+    const formattedPhone = toLeadPhoneFormat(phone);
+    if (!formattedPhone) {
+      toast.warning(LEAD_PHONE_HINT);
+      return;
+    }
 
     try {
       const result = await createLead({
@@ -224,7 +232,7 @@ export function AddLeadModal({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 required
-                placeholder="01328908206"
+                placeholder="(312) 555-0100"
                 className={inputClass}
               />
             </div>

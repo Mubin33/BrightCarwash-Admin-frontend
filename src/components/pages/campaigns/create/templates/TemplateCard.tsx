@@ -38,7 +38,7 @@ export function TemplateCard({ template, onUse, isSelected }: TemplateCardProps)
 						</div>
 					)}
 					{iframeError ? (
-						<div className="absolute inset-0 flex items-center justify-center text-[#777980] font-inter text-sm">
+						<div className="absolute inset-0 flex items-center justify-center text-muted font-inter text-sm">
 							Preview unavailable
 						</div>
 					) : (

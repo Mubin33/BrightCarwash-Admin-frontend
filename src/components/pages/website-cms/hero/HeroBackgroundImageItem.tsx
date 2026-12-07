@@ -69,7 +69,7 @@ export function HeroBackgroundImageItem({
           onLoad={handleLoad}
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center text-[#777980] text-xs p-2 text-center">
+        <div className="w-full h-full flex items-center justify-center text-muted text-xs p-2 text-center">
           <div>
             <p>Failed to load</p>
             <p className="text-[10px] mt-1 break-all">{fullUrl}</p>

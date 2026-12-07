@@ -53,7 +53,7 @@ export function HeroBannerUpload({
 
     return (
         <div className='flex flex-col gap-2'>
-            <label className='text-[#777980] font-inter text-base font-normal leading-5'>
+            <label className='text-muted font-inter text-base font-normal leading-5'>
                 Banner Image
             </label>
             <div
@@ -73,7 +73,7 @@ export function HeroBannerUpload({
                 {isLoading ? (
                     <div className='flex flex-col items-center gap-2'>
                         <div className='w-8 h-8 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin' />
-                        <span className='text-[#777980] text-sm'>
+                        <span className='text-muted text-sm'>
                             {isUploading ? 'Uploading...' : 'Saving...'}
                         </span>
                     </div>
@@ -112,7 +112,7 @@ export function HeroBannerUpload({
                     <div className='flex flex-col items-center gap-3'>
                         <Icon name='upload' width={48} height={48} color='#A5A5AB' />
                         <div className='text-center'>
-                            <p className='text-[#777980] text-base font-medium leading-5'>
+                            <p className='text-muted text-base font-medium leading-5'>
                                 Upload your banner image here, or drag and drop
                             </p>
                             <p className='text-[#A5A5AB] text-sm font-normal leading-5'>

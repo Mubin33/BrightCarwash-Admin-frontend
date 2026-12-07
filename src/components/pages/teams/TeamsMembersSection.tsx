@@ -27,6 +27,8 @@ interface TeamsMembersSectionProps {
   onToggleBlock: (member: TeamMember) => void | Promise<void>;
   onResendInvite: (member: TeamMember) => void | Promise<void>;
   onRevokedInvite: (member: TeamMember) => void | Promise<void>;
+  /** `mfaCode` is the acting admin's own authenticator or recovery code (backend #118). */
+  onReset2fa?: (member: TeamMember, mfaCode?: string) => void | Promise<void>;
   onAddMember: () => void;
   currentUserId: string;
   currentUserRole: string;
@@ -45,6 +47,7 @@ export function TeamsMembersSection({
   onToggleBlock,
   onResendInvite,
   onRevokedInvite,
+  onReset2fa,
   onAddMember,
   currentUserId,
   currentUserRole,
@@ -64,6 +67,7 @@ export function TeamsMembersSection({
         onResendInvite,
         onRevokedInvite,
         onToggleBlock,
+        onReset2fa,
         onActionConfirm: (action, member) => {
           setConfirmAction({ type: action, member });
         },
@@ -76,6 +80,7 @@ export function TeamsMembersSection({
       onToggleBlock,
       onResendInvite,
       onRevokedInvite,
+      onReset2fa,
       currentUserId,
       currentUserRole,
       roles,
@@ -89,12 +94,12 @@ export function TeamsMembersSection({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-end gap-3 self-stretch">
+      <div className="flex flex-wrap justify-between items-end gap-3 self-stretch">
         <h2 className="text-[#0B1220] font-lora text-lg sm:text-xl font-bold leading-[100%]">
           Teams
         </h2>
-        <div className="flex items-center gap-3">
-          <div className="relative min-w-65 sm:min-w-80">
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="relative min-w-0 flex-1 sm:flex-none sm:min-w-80">
             <input
               type="text"
               placeholder="Search by first name, last name or email"
@@ -106,6 +111,7 @@ export function TeamsMembersSection({
             <button
               type="button"
               onClick={handleSearch}
+              aria-label="Search"
               className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center rounded-md bg-[#0098E8] text-white hover:bg-[#0088D8] transition-colors"
             >
               <Search size={16} />
@@ -149,10 +155,12 @@ export function TeamsMembersSection({
         onClose={() => setConfirmAction(null)}
         actionType={confirmAction?.type ?? "block"}
         member={confirmAction?.member ?? null}
-        onConfirm={async (member) => {
+        onConfirm={async (member, extra) => {
           if (!confirmAction) return;
           if (confirmAction.type === "revoke") {
             await onRevokedInvite(member);
+          } else if (confirmAction.type === "reset_2fa") {
+            await onReset2fa?.(member, extra?.mfaCode);
           } else {
             await onToggleBlock(member);
           }

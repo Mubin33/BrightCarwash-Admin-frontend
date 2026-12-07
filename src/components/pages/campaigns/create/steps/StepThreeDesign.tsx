@@ -20,9 +20,9 @@ export function StepThreeDesign({ onBack, onTemplateSelect }: StepThreeDesignPro
 	};
 	return (
 		<div className="flex flex-col gap-6 self-stretch min-w-0">
-			<div className="flex justify-between items-center self-stretch">
+			<div className="flex flex-wrap justify-between items-center gap-3 self-stretch">
 				<div className="flex items-center gap-3">
-					<Button variant="icon" onClick={onBack} className="flex items-center text-[#777980] hover:text-[#1B1B1B] transition-colors p-0">
+					<Button variant="icon" onClick={onBack} aria-label="Back" className="flex items-center text-muted hover:text-[#1B1B1B] transition-colors p-0">
 						<ChevronLeft size={20} />
 					</Button>
 					<span className="text-[#1B1B1B] font-inter text-lg font-semibold">Design</span>
@@ -36,7 +36,7 @@ export function StepThreeDesign({ onBack, onTemplateSelect }: StepThreeDesignPro
 					</Button>
 				</div>
 			</div>
-			<div className="flex p-4 flex-col gap-4 self-stretch rounded-xl border border-[#DFE1E7] bg-[#F8FAFB]">
+			<div className="flex p-4 flex-col gap-4 self-stretch min-w-0 rounded-xl border border-[#DFE1E7] bg-[#F8FAFB]">
 				<div className="flex items-start gap-3">
 					<Icon name="convert" width={24} height={24} color="#0098E8" />
 					<div className="flex flex-col gap-1">

@@ -110,7 +110,7 @@ export function CreateStageModal({
         <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
           Create New Stage
         </span>
-        <p className="text-[#777980] font-inter text-xs">
+        <p className="text-muted font-inter text-xs">
           Add a custom stage to your pipeline
         </p>
       </div>
@@ -171,7 +171,7 @@ export function CreateStageModal({
                   className="w-16 px-2 py-2 border border-[#DFE1E7] rounded-lg text-[#1B1B1B] text-sm text-center outline-none focus:border-[#0098E8] transition-all"
                   title="Opacity %"
                 />
-                <span className="text-[#777980] text-xs">%</span>
+                <span className="text-muted text-xs">%</span>
               </div>
             </div>
           </div>
@@ -207,7 +207,7 @@ export function CreateStageModal({
                 height="28"
                 viewBox="0 0 24 24"
                 fill="none"
-                className="text-[#777980]"
+                className="text-muted"
               >
                 <path
                   d="M12 5V19M5 12H19"
@@ -216,7 +216,7 @@ export function CreateStageModal({
                   strokeLinecap="round"
                 />
               </svg>
-              <span className="text-sm text-[#777980] font-inter">
+              <span className="text-sm text-muted font-inter">
                 Upload icon image
               </span>
               <span className="text-xs text-[#A5A5AB] font-inter">

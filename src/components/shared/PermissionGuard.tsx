@@ -30,6 +30,12 @@ const ROUTE_PERMISSIONS: { pattern: RegExp; permission: string | string[] }[] =
     // Leads & Subroutes
     { pattern: /^\/leads(\/.*)?$/, permission: PERMISSIONS.lead.read },
 
+    // Notifications (#53): same permission as the navbar bell and the feed API
+    {
+      pattern: /^\/notifications(\/.*)?$/,
+      permission: PERMISSIONS.notification.read,
+    },
+
     // Payments & Subroutes
     {
       pattern: /^\/payments(\/.*)?$/,
@@ -67,28 +73,33 @@ const ROUTE_PERMISSIONS: { pattern: RegExp; permission: string | string[] }[] =
       permission: PERMISSIONS.lead_group.read,
     },
 
+    // Queries (website quote requests): GET /admin/quotes requires quote:read (A-30)
+    {
+      pattern: /^\/marketing\/queries(\/.*)?$/,
+      permission: PERMISSIONS.quote.read,
+    },
+
     // Activity Log
     {
       pattern: /^\/activity-log(\/.*)?$/,
       permission: PERMISSIONS.activity_log.read,
     },
 
-    // AI Chatbox Campaigns (checked before general /ai-chatbox)
+    // AI Chatbox pages: each needs the chatbot service permission of the endpoints it loads,
+    // whatever the role name (A-31). Campaigns and Knowledge are checked before the chats.
     {
       pattern: /^\/ai-chatbox\/campaigns(\/.*)?$/,
-      permission: [
-        PERMISSIONS.chatbot_campaign.read,
-        "chatbot_campaign:*",
-      ],
+      permission: PERMISSIONS.chatbot_campaign.read,
+    },
+    {
+      pattern: /^\/ai-chatbox\/knowledge(\/.*)?$/,
+      permission: PERMISSIONS.knowledge_base.read,
     },
 
-    // AI Chatbox & Subroutes
+    // AI Chatbox chats & Subroutes
     {
       pattern: /^\/ai-chatbox(\/.*)?$/,
-      permission: [
-        PERMISSIONS.chatbot_dashboard.view,
-        "chatbot-dashboard:*",
-      ],
+      permission: PERMISSIONS.chatbot_session.read,
     },
 
     // Website CMS Subroutes with specific permissions
@@ -196,7 +207,7 @@ function AccessDeniedView({ requiredPermission }: AccessDeniedProps) {
           Access Restricted
         </h2>
 
-        <p className="text-sm sm:text-base text-[#777980] font-inter leading-relaxed">
+        <p className="text-sm sm:text-base text-muted font-inter leading-relaxed">
           You don&apos;t have the required permission to access this page. If
           you believe this is an error, please contact your workspace
           administrator.
@@ -255,7 +266,7 @@ export function PermissionGuard({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
-  // 2. Smart Safe-Guard for unmapped routes (/marketing/queries, /ai-chatbox/*, /settings/*, /notifications):
+  // 2. Smart Safe-Guard for unmapped routes (/settings/* and any route not mapped above):
   // Ensure user has at least valid dashboard/administrative access (not an unassigned/empty role).
   // This blocks uninvited/empty role users from driving unmapped screens without breaking legitimate users.
   const hasBasicAccess = hasPermission(user, [

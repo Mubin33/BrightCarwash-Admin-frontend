@@ -85,7 +85,7 @@ export function PaymentsContent() {
 					<div className="h-5 w-32 bg-gray-200 rounded animate-pulse" />
 					{canExport && <div className="h-9 w-24 bg-gray-200 rounded animate-pulse" />}
 				</div>
-				<div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+				<div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
 					{[...Array(4)].map((_, i) => (
 						<div key={i} className="h-35 bg-gray-100 rounded-lg animate-pulse" />
 					))}
@@ -97,7 +97,7 @@ export function PaymentsContent() {
 
 	if (txError) {
 		return (
-			<div className="flex items-center justify-center py-12 text-[#FF4345] font-inter">
+			<div className="flex items-center justify-center py-12 text-[#C62828] font-inter">
 				Failed to load payments.
 			</div>
 		);

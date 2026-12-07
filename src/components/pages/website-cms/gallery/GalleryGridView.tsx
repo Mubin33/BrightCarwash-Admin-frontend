@@ -1,6 +1,7 @@
 "use client";
 
 import { Icon } from '@/components/ui/Icon';
+import { ImageWithFallback } from '@/components/ui/ImageWithFallback';
 import { usePermission } from '@/hooks/usePermission';
 import { PERMISSIONS } from '@/lib/permissions';
 import type { GalleryItem } from '@/types/gallery';
@@ -17,7 +18,7 @@ export function GalleryGridView({ items, onEdit, onDelete }: GalleryGridViewProp
 
     if (items.length === 0) {
         return (
-            <div className="flex items-center justify-center py-12 text-[#777980] font-inter text-sm">
+            <div className="flex items-center justify-center py-12 text-muted font-inter text-sm">
                 No gallery items found. Add your first image!
             </div>
         );
@@ -29,13 +30,14 @@ export function GalleryGridView({ items, onEdit, onDelete }: GalleryGridViewProp
                 <div
                     key={item.id}
                     className={`relative group rounded-xl overflow-hidden bg-gradient-to-b from-black/10 to-black/70 h-64 ${canUpdate ? 'cursor-pointer' : ''}`}
-                    style={{
-                        backgroundImage: `url(${item.image})`,
-                        backgroundSize: 'cover',
-                        backgroundPosition: 'center',
-                    }}
                     onClick={canUpdate ? () => onEdit(item) : undefined}
                 >
+                    <ImageWithFallback
+                        src={item.image}
+                        alt={item.name}
+                        className="absolute inset-0 w-full h-full object-cover"
+                        fallback={<div className="absolute inset-0 bg-[#F1F1F1]" />}
+                    />
                     {/* Overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
 
@@ -51,7 +53,7 @@ export function GalleryGridView({ items, onEdit, onDelete }: GalleryGridViewProp
                         <span
                             className={`px-3 py-1.5 rounded bg-white text-sm font-inter leading-5 ${item.is_published
                                     ? 'text-[#006F1F]'
-                                    : 'text-[#777980]'
+                                    : 'text-muted'
                                 }`}
                         >
                             {item.is_published ? 'Published' : 'Draft'}

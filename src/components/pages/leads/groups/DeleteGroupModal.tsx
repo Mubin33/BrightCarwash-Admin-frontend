@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
-import { Trash2, Users, AlertTriangle } from "lucide-react";
+import { Trash2, AlertTriangle } from "lucide-react";
 import type { Lead } from "@/types/leads";
 
 interface GroupInfo {
@@ -36,7 +36,7 @@ export function DeleteGroupModal({
   onConfirmDelete,
 }: DeleteGroupModalProps) {
   const [members, setMembers] = useState<Lead[]>(initialMembers);
-  const [isLoadingMembers, setIsLoadingMembers] = useState(false);
+  const [, setIsLoadingMembers] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [prevGroupId, setPrevGroupId] = useState(group?.id);
 
@@ -133,7 +133,7 @@ export function DeleteGroupModal({
             <span className="text-[#1B1B1B] font-inter text-lg font-semibold">
               Delete Group
             </span>
-            <p className="text-[#777980] font-inter text-xs">
+            <p className="text-muted font-inter text-xs">
               Confirm deletion of group and member associations
             </p>
           </div>
@@ -159,7 +159,7 @@ export function DeleteGroupModal({
 
         {/* Members section */}
         {/* <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between text-xs text-[#777980] font-medium px-1">
+          <div className="flex items-center justify-between text-xs text-muted font-medium px-1">
             <span className="flex items-center gap-1.5">
               <Users size={14} />
               Connected Members ({isLoadingMembers ? "Loading..." : members.length})
@@ -173,12 +173,12 @@ export function DeleteGroupModal({
 
           <div className="max-h-48 overflow-y-auto rounded-xl border border-[#DFE1E7] bg-[#F8FAFB] p-2 flex flex-col gap-1.5 adm-notes-scroll">
             {isLoadingMembers ? (
-              <div className="flex items-center justify-center py-6 gap-2 text-xs text-[#777980]">
+              <div className="flex items-center justify-center py-6 gap-2 text-xs text-muted">
                 <div className="w-4 h-4 border-2 border-[#0098E8] border-t-transparent rounded-full animate-spin" />
                 <span>Loading group members...</span>
               </div>
             ) : members.length === 0 ? (
-              <div className="text-center py-6 text-xs text-[#777980]">
+              <div className="text-center py-6 text-xs text-muted">
                 {totalMembersCount > 0
                   ? "No member details available (associations will be removed upon deletion)."
                   : "No members currently in this group."}
@@ -197,7 +197,7 @@ export function DeleteGroupModal({
                       <span className="font-medium text-[#1B1B1B] truncate">
                         {member.name}
                       </span>
-                      <span className="text-[11px] text-[#777980] truncate">
+                      <span className="text-[11px] text-muted truncate">
                         {member.email || member.phone || "No contact info"}
                       </span>
                     </div>
