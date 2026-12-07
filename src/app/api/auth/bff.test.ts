@@ -239,6 +239,18 @@ describe("POST /api/auth/refresh", () => {
     expect(setCookies(res)[REFRESH_COOKIE]).toContain(`${REFRESH_COOKIE}=same.ref`);
   });
 
+  it("stores the rotated token from the backend's Set-Cookie when the body has none", async () => {
+    // An unsigned or mismatched BFF_SHARED_SECRET gives the cookie-only response. Keeping the
+    // consumed token here made the next reload replay it and end the session.
+    fetchMock.mockResolvedValue(
+      backendReply(201, { authorization: { access_token: "a" } }, {
+        "set-cookie": "refresh_token=rotated.tok; Path=/api/auth/refresh-tokens; HttpOnly",
+      }),
+    );
+    const res = await refresh(req("/api/auth/refresh", { cookie: `${REFRESH_COOKIE}=old.ref` }));
+    expect(setCookies(res)[REFRESH_COOKIE]).toContain(`${REFRESH_COOKIE}=rotated.tok`);
+  });
+
   it("answers 401 NO_SESSION without calling the backend when there is no cookie", async () => {
     const res = await refresh(req("/api/auth/refresh"));
     expect(res.status).toBe(401);

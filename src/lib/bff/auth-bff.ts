@@ -268,6 +268,30 @@ export interface BackendResult {
   status: number;
   data: Json;
   retryAfter: string | null;
+  /** The refresh token from the backend's `refresh_token` Set-Cookie, when it sent one. */
+  refreshCookie?: string;
+}
+
+/**
+ * The backend always rotates the refresh token in a `refresh_token` Set-Cookie, but only puts it in
+ * the JSON body when it accepts the signed client-context headers. Without the body copy the BFF
+ * would keep the consumed token, and the next reload would replay it (reuse detection ends the
+ * session). Read the cookie server side as a fallback; it is never forwarded to the browser.
+ */
+function readBackendRefreshCookie(res: Response): string | undefined {
+  const lines = typeof res.headers.getSetCookie === "function" ? res.headers.getSetCookie() : [];
+  for (const line of lines) {
+    const pair = line.split(";")[0];
+    const eq = pair.indexOf("=");
+    if (eq > 0 && pair.slice(0, eq).trim() === "refresh_token") {
+      try {
+        return decodeURIComponent(pair.slice(eq + 1)) || undefined;
+      } catch {
+        return undefined;
+      }
+    }
+  }
+  return undefined;
 }
 
 /** Calls the backend. Network failures and timeouts come back as 502 with a message. */
@@ -313,6 +337,7 @@ export async function callBackend(
       status: res.status,
       data: data && typeof data === "object" ? data : {},
       retryAfter: res.headers.get("retry-after"),
+      refreshCookie: readBackendRefreshCookie(res),
     };
   } catch {
     return {

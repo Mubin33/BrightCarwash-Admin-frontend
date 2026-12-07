@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
     const res = json({ access_token: auth.access_token });
     setSessionCookies(
       res,
-      auth.refresh_token || refreshToken,
+      auth.refresh_token || result.refreshCookie || refreshToken,
       request.cookies.get(CSRF_COOKIE)?.value,
     );
     return res;
