@@ -171,7 +171,7 @@ export async function apiFetch(
     const requestAuth = headers.get('Authorization');
     const requestToken = requestAuth?.replace(/^Bearer\s+/i, '');
 
-    if (currentAccessToken && requestToken && currentAccessToken !== requestToken) {
+    if (currentAccessToken && currentAccessToken !== requestToken) {
       headers.set('Authorization', `Bearer ${currentAccessToken}`);
       const retrySignalHelper = createCompositeTimeoutSignal(
         timeoutMs,

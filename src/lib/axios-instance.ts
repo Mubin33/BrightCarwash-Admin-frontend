@@ -75,7 +75,7 @@ axiosInstance.interceptors.response.use(
 			const requestAuth = originalRequest.headers?.Authorization as string | undefined;
 			const requestToken = requestAuth?.replace(/^Bearer\s+/i, '');
 
-			if (currentAccessToken && requestToken && currentAccessToken !== requestToken) {
+			if (currentAccessToken && currentAccessToken !== requestToken) {
 				if (originalRequest.headers) {
 					originalRequest.headers.Authorization = `Bearer ${currentAccessToken}`;
 				}
